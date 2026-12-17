@@ -58,9 +58,9 @@ The continuous kinetic trajectories (2h → 18h) and virtual blockade readouts a
 | Phenotype Group | 18h ARG-1 (Mean ± SD) | 18h iNOS (Mean ± SD) | Key Perturbation Readout |
 | :--- | :---: | :---: | :--- |
 | **M0** (Unactivated Control) | 1.20 ± 1.07 | 1.04 ± 0.65 | Baseline resting state |
-| **M1** (Pro-inflammatory Control) | 1.98 ± 1.09 | 84.56 ± 6.13 | Assay $Z' = 0.758$ (iNOS) |
+| **M1** (Pro-inflammatory Control) | 1.98 ± 1.09 | 84.56 ± 6.13 | Assay *Z*′ = 0.758 (iNOS, M1 vs. M0) |
 | **M2** (Anti-inflammatory Polarized) | 110.53 ± 26.80 | 23.04 ± 7.91 | Spindle-like cytoskeletal elongation |
-| **BLK** (M2 + Virtual Pathway Blockade) | 14.64 ± 3.51 | 45.56 ± 13.70 | ARG-1 **-86.8%** ($p = 0.000334$); iNOS **+97.8%** ($p = 0.038$) |
+| **BLK** (M2 + Virtual Pathway Blockade) | 14.64 ± 3.51 | 45.56 ± 13.70 | vs. M2: ARG-1 **-86.8%** (*p* = 0.000334); iNOS **+97.8%** (*p* = 0.038) |
 
 ### Repository Structure
 
@@ -194,9 +194,9 @@ Released under the [MIT License](LICENSE).
 | 表型组别 | 18h ARG-1（均值 ± SD） | 18h iNOS（均值 ± SD） | 关键扰动读数 |
 | :--- | :---: | :---: | :--- |
 | **M0**（未激活对照） | 1.20 ± 1.07 | 1.04 ± 0.65 | 静息基线状态 |
-| **M1**（促炎对照） | 1.98 ± 1.09 | 84.56 ± 6.13 | 检测体系 $Z' = 0.758$（iNOS） |
+| **M1**（促炎对照） | 1.98 ± 1.09 | 84.56 ± 6.13 | 检测体系 *Z*′ = 0.758（iNOS，M1 vs. M0） |
 | **M2**（抗炎极化） | 110.53 ± 26.80 | 23.04 ± 7.91 | 纺锤样细胞骨架伸长 |
-| **BLK**（M2 + 虚拟通路阻断） | 14.64 ± 3.51 | 45.56 ± 13.70 | ARG-1 **-86.8%**（$p = 0.000334$）；iNOS **+97.8%**（$p = 0.038$） |
+| **BLK**（M2 + 虚拟通路阻断） | 14.64 ± 3.51 | 45.56 ± 13.70 | 相对 M2：ARG-1 **-86.8%**（*p* = 0.000334）；iNOS **+97.8%**（*p* = 0.038） |
 
 ### 仓库目录结构
 
