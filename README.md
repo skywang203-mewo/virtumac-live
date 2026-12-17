@@ -126,6 +126,10 @@ To maintain scientific rigor, VirtuMac-Live explicitly decouples neural inferenc
 3. **CPU Segmentation Trade-off:** Built-in demo FOVs were segmented offline with Cellpose; custom web uploads use an Otsu + nuclear-seeded watershed pipeline for fast CPU turnaround. Out-of-distribution magnifications or dense clumps may reduce segmentation accuracy.
 4. **Data Desensitization:** All bundled assets, keys, and group labels (M0, M1, M2, BLK) are fully anonymized for research and engineering demonstration.
 
+### Upstream Training & Ablation Scripts (experiments/)
+
+Upstream data preparation, feature extraction, benchmarking, ablation and live-asset export scripts live in `experiments/` (pure `.py`, CLI-driven, Colab-free, English comments). The full pipeline is `segment_2h_6h_patches.py -> extract_features_fluonorm.py -> benchmark_baselines.py / ablation_cross_time.py -> export_live_assets.py -> build_demo_fovs.py`; the folder also includes 18h single-channel quantification, FOV quality control, and an independent spatial-graph + optimal-transport control branch in `experiments/paracrine_gat_ot/`. Training dependencies are listed in `experiments/requirements_train.txt`. See [`experiments/README.md`](experiments/README.md) for the pipeline order, CLI parameters, key log numbers and the paracrine-GAT branch.
+
 ### Data Availability & License
 
 This repository provides the complete modular inference pipeline, desensitized demonstration FOVs, and precomputed lightweight model artifacts for reproducible technical evaluation. Raw full-resolution microscopy datasets and proprietary experimental materials are withheld pending publication.
@@ -167,6 +171,10 @@ python app.py
 启动后在浏览器访问 `http://127.0.0.1:7860` 即可体验。
 
 > **提示**：如需在 README.md 展示架构图与界面截图，只需将图片放入 `docs/` 目录并取消上方图片标签的注释即可。
+
+### 上游训练与消融脚本 (experiments/)
+
+上游数据制备、特征提取、基准评估、消融与在线资产导出脚本已整理至 `experiments/`（全部为 `.py`、命令行驱动、无 Colab 依赖、注释英文）。完整数据流为 `segment_2h_6h_patches.py → extract_features_fluonorm.py → benchmark_baselines.py / ablation_cross_time.py → export_live_assets.py → build_demo_fovs.py`；另含 18h 单通道定量、视野质控，以及独立的空间图 + OT 对照分支 `experiments/paracrine_gat_ot/`。训练依赖见 `experiments/requirements_train.txt`，细节、参数说明与关键日志读数见 [`experiments/README.md`](experiments/README.md)。
 
 ### 数据说明与开源协议
 
