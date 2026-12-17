@@ -5,6 +5,10 @@
 [![Gradio 5](https://img.shields.io/badge/UI-Gradio%205-F97316?style=for-the-badge)](https://gradio.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
 
+<!-- Uncomment after adding visuals to docs/ -->
+<!-- ![Architecture Overview](docs/architecture.png) -->
+![Interactive Simulator UI](docs/ui_preview.png)
+
 [English](#english) | [中文说明](#中文说明)
 
 ---
@@ -13,36 +17,37 @@
 
 ## English
 
-**VirtuMac-Live** is a modular computational bioimaging and virtual-cell simulation toolkit that predicts **18-hour macrophage polarization fates** (anti-inflammatory M2 `ARG-1` vs. pro-inflammatory M1 `iNOS`) directly from **2-hour early F-actin cytoskeletal morphology**, while supporting interactive ***in-silico* Virtual Pathway Blockade perturbation**.
-
-<!-- Uncomment after adding visuals to docs/ -->
-<!-- ![Architecture Overview](docs/architecture.png) -->
-![Interactive Simulator UI](docs/ui_preview.png)
+**VirtuMac-Live** is a modular computational bioimaging and virtual-cell simulation toolkit that predicts **18-hour macrophage polarization fates** (anti-inflammatory M2 `ARG-1` vs. pro-inflammatory M1 `iNOS`) directly from **2-hour early F-actin cytoskeletal morphology** using **DINOv2 (FluoNorm) + 5-seed Gated Attention-MIL**, identifies the first-responding **"pioneer cells"**, and lets users explore phenotypic reversal in real time with an *in-silico* Virtual Pathway Blockade slider.
 
 ### Core Pipeline & Anti-Shortcut Engineering
 
 Fluorescence microscopy datasets frequently suffer from exposure drift and batch effects that allow deep vision models to exploit global brightness shortcuts. VirtuMac-Live enforces strict domain-specific safeguards throughout its inference pipeline:
 
+- **Anti-shortcut preprocessing:** single-cell rolling-ball background subtraction + neighbor masking + FluoNorm (per-cell P1–P99 intensity normalization) isolates target cell signal and mitigates global exposure shortcuts.
+- **Unified blind inference:** the 4 built-in desensitized test FOVs (M0 / M1 / M2 / BLK) and newly uploaded images share exactly the same latent-space inference engine, with no hard-coded group-label shortcuts.
+- **Lightweight CPU-first deployment:** all core inference weights and manifold backdrops are exported as pure NumPy assets (about 9.77 MB in total, about 9.3 MiB), which — together with startup-prerendered backdrops and OpenCV compositing — deliver a smooth ~150–300 ms drag response on an ordinary 2-core CPU.
+- **Non-generative visualization:** instead of black-box generative diffusion models, it pairs model-probability-driven biomechanical elastic deformation with latent-space retrieval from 1,200 real 6h cells, keeping the display intuitive and scientifically rigorous.
+
 ```text
 2h F-actin (+ optional DAPI) Microscopy FOV
    │
    ├── 1. Background Subtraction & Instance Segmentation (src/preprocessing.py)
-   │      Rolling-ball background removal + neighbor masking -> zero background leakage
+   │      Rolling-ball background removal + neighbor masking -> isolates target cell signal
    │
    ├── 2. Single-Cell FluoNorm Normalization (128x128)
-   │      Per-cell P1-P99 intensity normalization -> eliminates global exposure shortcuts
+   │      Per-cell P1-P99 intensity normalization -> mitigates global exposure shortcuts
    │
    ├── 3. Frozen Foundation Model + M0-Anchored ZCA Whitening (src/inference.py)
    │      DINOv2 ViT-S/14 (384-D) aligned to unactivated M0 control baseline
    │
-   ├── 4. Unified 100% Blind Inference (src/inference.py & src/kinetics.py)
+   ├── 4. Unified Blind Inference (src/inference.py & src/kinetics.py)
    │      ├── Cell-Level Linear Probe      -> Single-cell P(M2) score
    │      ├── 5-Seed Gated Attention-MIL   -> FOV fate + Top-4 "Pioneer Cell" attention weights
    │      └── Soft UMAP Latent Posterior   -> Unified blind estimation for demo & custom uploads
    │
-   └── 5. Decoupled Zero-Hallucination Visualization (src/morph_engine.py & src/visualization.py)
+   └── 5. Decoupled Non-Generative Visualization (src/morph_engine.py & src/visualization.py)
           ├── Biomechanical Elastic Morphing       (OpenCV cv2.remap driven by model predictions)
-          ├── Real 6h Latent Nearest-Neighbor      (Retrieved from 1,200 real 6h cells, zero GAN pixels)
+          ├── Real 6h Latent Nearest-Neighbor      (Retrieved from 1,200 real 6h cells, no GAN-generated pixels)
           └── 18h-Anchored Kinetics & UMAP Compass (Anchored to wet-lab 18h IF ground-truth stats)
 ```
 
@@ -69,9 +74,11 @@ virtumac-live/
 ├── assets/
 │   └── live_config.json          # Backbone config & 18h wet-lab statistical anchors
 │   # Hosted on GitHub Releases (fetched via scripts/download_assets.py):
-│   # ├── model_bundle.npz        (1.40 MB) ZCA whitening, linear probe, 5-seed MIL & UMAP
-│   # ├── gallery_6h.npz          (4.37 MB) 1,200 real 6h FluoNorm patches & embeddings
-│   # └── demo_fovs.npz           (3.78 MB) 4 desensitized 2h test FOVs (M0, M1, M2, BLK)
+│   # ├── model_bundle.npz        (1.43 MB) ZCA whitening, linear probe, 5-seed MIL & UMAP
+│   # ├── gallery_6h.npz          (4.47 MB) 1,200 real 6h FluoNorm patches & embeddings
+│   # └── demo_fovs.npz           (3.87 MB) 4 desensitized 2h test FOVs (M0, M1, M2, BLK)
+├── experiments/                  # Upstream training, ablation & asset-export CLI scripts
+│   └── README.md                 # Pipeline order, CLI parameters & key log numbers
 ├── scripts/
 │   └── download_assets.py        # Stdlib-only asset fetcher with SHA-256 check & local skip
 └── src/
@@ -90,11 +97,13 @@ Binary weight bundles and desensitized demo archives are hosted under **GitHub R
 
 | Asset File | Size | Description |
 | :--- | :---: | :--- |
-| `model_bundle.npz` | 1.40 MB | M0-anchored ZCA whitening matrix, linear probe, 5-seed MIL weights, PCA/UMAP manifold |
-| `gallery_6h.npz` | 4.37 MB | 1,200 desensitized real 6h FluoNorm cell patches & L2-normalized DINOv2 embeddings |
-| `demo_fovs.npz` | 3.78 MB | 4 desensitized 2h demonstration FOVs with masks and pre-extracted features |
+| `model_bundle.npz` | 1.43 MB | M0-anchored ZCA whitening matrix, linear probe, 5-seed MIL weights, PCA/UMAP manifold |
+| `gallery_6h.npz` | 4.47 MB | 1,200 desensitized real 6h FluoNorm cell patches & L2-normalized DINOv2 embeddings |
+| `demo_fovs.npz` | 3.87 MB | 4 desensitized 2h demonstration FOVs with masks and pre-extracted features |
 
 Alternatively, download the three `.npz` files manually from the [Releases](https://github.com/skywang203-mewo/virtumac-live/releases) page and place them into `assets/`. You can also override the asset directory via the `VIRTUMAC_ASSETS_DIR` environment variable.
+
+Sizes above are measured in decimal MB (10^6 bytes); the three archives total 9.77 MB (about 9.3 MiB).
 
 ### Quick Start
 
@@ -116,6 +125,8 @@ python app.py
 Open `http://127.0.0.1:7860` in your browser.
 
 > **Note:** Built-in test FOVs run instantaneously in pure NumPy. Uploading a custom 2h image triggers a one-time ~85 MB download of `vit_small_patch14_dinov2.lvd142m` via `timm`.
+
+> **Tip:** To display the architecture diagram in this README, place `architecture.png` into `docs/` and uncomment the corresponding image tag.
 
 ### Scientific Scope & Transparency
 
@@ -142,14 +153,93 @@ Released under the [MIT License](LICENSE).
 
 ## 中文说明
 
-**VirtuMac-Live** 是一个模块化的计算生物成像与虚拟细胞交互仿真工具。系统输入 **2 小时** 早期 F-actin 细胞骨架荧光图像，通过 **DINOv2 (FluoNorm) + 5 种子门控注意力多示例学习（Gated Attention-MIL）** 预测 **18 小时** 巨噬细胞极化终局（抗炎 ARG-1 vs. 促炎 iNOS）、定位率先响应的“先锋细胞”，并支持通过 **虚拟通路阻断（Virtual Pathway Blockade）** 进度条实时观察细胞形态回缩与表型逆转。
+**VirtuMac-Live** 是一个模块化的计算生物成像与虚拟细胞交互仿真工具。系统输入 **2 小时** 早期 F-actin 细胞骨架荧光图像，通过 **DINOv2 (FluoNorm) + 5 种子门控注意力多示例学习（Gated Attention-MIL）** 预测 **18 小时** 巨噬细胞极化终局（抗炎 M2 `ARG-1` vs. 促炎 M1 `iNOS`）、定位率先响应的“先锋细胞”，并支持通过 **虚拟通路阻断（*in-silico* Virtual Pathway Blockade）** 滑块实时观察细胞形态回缩与表型逆转。
 
-### 核心工程亮点
+### 核心流程与防捷径工程
 
-- **防亮度捷径预处理**：单细胞滚球去背景 + 邻居掩码清零 + FluoNorm（单细胞 P1-P99 独立强度归一化），阻断视觉模型偷看曝光亮度作弊的通道。
-- **100% 统一盲测推理**：内置 4 组脱敏测试视野（M0 / M1 / M2 / BLK）与用户上传的新图像共用完全相同的潜空间推理引擎，无任何组别标签硬编码捷径。
-- **轻量化 CPU 优先部署**：核心推理权重与流形底图全部导出为纯 NumPy 资产（约 9.3 MB），配合启动预渲染底图与 OpenCV 合成，在普通 2 核 CPU 上即可实现 150-300 ms 级丝滑拖拽响应。
-- **零幻觉可视化设计**：放弃黑盒生成式扩散模型，采用“模型概率驱动的生物力学弹性形变 + 1,200 颗真实 6h 细胞潜空间检索”双轨呈现，兼顾直观性与科研严谨度。
+荧光显微数据集常存在曝光漂移与批次效应，使深度视觉模型有机会利用全局亮度捷径。VirtuMac-Live 在整条推理链路上内置了严格的领域约束：
+
+- **防捷径预处理**：单细胞滚球去背景 + 邻居掩码清零 + FluoNorm（单细胞 P1–P99 独立强度归一化），隔离目标细胞信号并抑制视觉模型利用全局曝光亮度作弊的通道。
+- **统一盲测推理**：内置 4 组脱敏测试视野（M0 / M1 / M2 / BLK）与用户上传的新图像共用完全相同的潜空间推理引擎，不存在任何组别标签硬编码捷径。
+- **轻量化 CPU 优先部署**：核心推理权重与流形底图全部导出为纯 NumPy 资产（合计约 9.77 MB，约 9.3 MiB），配合启动预渲染底图与 OpenCV 合成，在普通 2 核 CPU 上即可实现约 150–300 ms 的流畅拖拽响应。
+- **非生成式可视化设计**：放弃黑盒生成式扩散模型，采用“模型概率驱动的生物力学弹性形变 + 1,200 颗真实 6h 细胞潜空间检索”双轨呈现，兼顾直观性与科研严谨度。
+
+```text
+2h F-actin（+ 可选 DAPI）显微视野
+   │
+   ├── 1. 去背景与实例分割（src/preprocessing.py）
+   │      滚球去背景 + 邻居掩码清零 -> 隔离目标细胞信号
+   │
+   ├── 2. 单细胞 FluoNorm 归一化（128x128）
+   │      单细胞 P1-P99 强度归一化 -> 抑制全局曝光捷径
+   │
+   ├── 3. 冻结基础模型 + M0 锚定 ZCA 白化（src/inference.py）
+   │      DINOv2 ViT-S/14（384 维）对齐未激活 M0 对照基线
+   │
+   ├── 4. 统一盲测推理（src/inference.py 与 src/kinetics.py）
+   │      ├── 细胞级线性探针       -> 单细胞 P(M2) 打分
+   │      ├── 5 种子门控注意力 MIL -> 视野终局 + Top-4“先锋细胞”注意力权重
+   │      └── 软 UMAP 潜空间后验   -> 内置演示与自定义上传共用统一盲测估计
+   │
+   └── 5. 解耦的非生成式可视化（src/morph_engine.py 与 src/visualization.py）
+          ├── 生物力学弹性形变        （OpenCV cv2.remap，由模型预测驱动）
+          ├── 真实 6h 潜空间最近邻    （从 1,200 颗真实 6h 细胞检索，无 GAN 生成像素）
+          └── 18h 锚定动力学与 UMAP 罗盘（锚定湿实验 18h 免疫荧光真值统计）
+```
+
+### 18h 湿实验统计锚点
+
+连续动力学轨迹（2h → 18h）与虚拟阻断读数均锚定 `assets/live_config.json` 中保存的脱敏 18 小时免疫荧光真值统计：
+
+| 表型组别 | 18h ARG-1（均值 ± SD） | 18h iNOS（均值 ± SD） | 关键扰动读数 |
+| :--- | :---: | :---: | :--- |
+| **M0**（未激活对照） | 1.20 ± 1.07 | 1.04 ± 0.65 | 静息基线状态 |
+| **M1**（促炎对照） | 1.98 ± 1.09 | 84.56 ± 6.13 | 检测体系 $Z' = 0.758$（iNOS） |
+| **M2**（抗炎极化） | 110.53 ± 26.80 | 23.04 ± 7.91 | 纺锤样细胞骨架伸长 |
+| **BLK**（M2 + 虚拟通路阻断） | 14.64 ± 3.51 | 45.56 ± 13.70 | ARG-1 **-86.8%**（$p = 0.000334$）；iNOS **+97.8%**（$p = 0.038$） |
+
+### 仓库目录结构
+
+```text
+virtumac-live/
+├── app.py                        # Gradio 界面组装与命令行入口
+├── requirements.txt              # 运行期 Python 依赖
+├── LICENSE                       # MIT 开源协议
+├── README.md                     # 中英双语项目文档
+├── docs/                         # 架构图与界面截图
+├── assets/
+│   └── live_config.json          # 骨干网络配置与 18h 湿实验统计锚点
+│   # 托管于 GitHub Releases（由 scripts/download_assets.py 下载）：
+│   # ├── model_bundle.npz        (1.43 MB) ZCA 白化、线性探针、5 种子 MIL 与 UMAP
+│   # ├── gallery_6h.npz          (4.47 MB) 1,200 颗真实 6h FluoNorm 细胞切片与嵌入
+│   # └── demo_fovs.npz           (3.87 MB) 4 组脱敏 2h 测试视野（M0、M1、M2、BLK）
+├── experiments/                  # 上游训练、消融与资产导出 CLI 脚本
+│   └── README.md                 # 流程顺序、CLI 参数与关键日志读数
+├── scripts/
+│   └── download_assets.py        # 纯标准库资产下载器（SHA-256 校验与本地跳过）
+└── src/
+    ├── __init__.py
+    ├── config.py                 # 相对路径解析与资产容器
+    ├── preprocessing.py          # 显微图像读写、滚球去背景、分水岭与 FluoNorm
+    ├── inference.py              # 懒加载 DINOv2 特征提取器与纯 NumPy 注意力 MIL 内核
+    ├── kinetics.py               # 盲测潜空间后验、动力学与虚拟通路阻断
+    ├── morph_engine.py           # 生物力学弹性细胞形变引擎
+    └── visualization.py          # 快速 OpenCV 视野、4x 先锋细胞条带与仪表盘渲染
+```
+
+### 预计算 Release 资产
+
+二进制权重包与脱敏演示归档托管在 **GitHub Releases**（不进入 Git 历史，以保持仓库轻量）：
+
+| 资产文件 | 大小 | 说明 |
+| :--- | :---: | :--- |
+| `model_bundle.npz` | 1.43 MB | M0 锚定 ZCA 白化矩阵、线性探针、5 种子 MIL 权重、PCA/UMAP 流形 |
+| `gallery_6h.npz` | 4.47 MB | 1,200 颗脱敏真实 6h FluoNorm 细胞切片与 L2 归一化 DINOv2 嵌入 |
+| `demo_fovs.npz` | 3.87 MB | 4 组脱敏 2h 演示视野（含掩码与预提取特征） |
+
+也可以从 [Releases](https://github.com/skywang203-mewo/virtumac-live/releases) 页面手动下载三个 `.npz` 文件并放入 `assets/`；也可通过 `VIRTUMAC_ASSETS_DIR` 环境变量覆盖资产目录。
+
+表内大小为十进制 MB（10^6 字节）实测值，三个归档合计 9.77 MB（约 9.3 MiB）。
 
 ### 本地快速运行
 
@@ -170,12 +260,25 @@ python app.py
 
 启动后在浏览器访问 `http://127.0.0.1:7860` 即可体验。
 
-> **提示**：如需在 README.md 展示架构图与界面截图，只需将图片放入 `docs/` 目录并取消上方图片标签的注释即可。
+> **提示**：内置测试视野在纯 NumPy 下即时运行；上传自定义 2h 图像时，首次会通过 `timm` 下载约 85 MB 的 `vit_small_patch14_dinov2.lvd142m` 权重。
 
-### 上游训练与消融脚本 (experiments/)
+> **提示**：如需在 README.md 展示架构图，只需将 `architecture.png` 放入 `docs/` 目录并取消对应图片标签的注释即可。
+
+### 科学边界与透明性说明
+
+为保持科研严谨性，VirtuMac-Live 明确将神经网络推理与参数化渲染解耦：
+
+1. **推理与渲染分离：** 单细胞 P(M2) 打分、5 种子 MIL 打分、先锋细胞注意力权重与 UMAP 投影均为真实神经网络输出；2h → 18h 的实时细胞骨架形变画布是基于模型预测驱动的可解释弹性形变（`cv2.remap`），有意避免生成式扩散模型带来的生物学幻觉风险。
+2. **时间插值：** 2h 至 18h 的中间轨迹采用参数化 Hill 动力学，锚定离散的 18h 湿实验免疫荧光统计，而非逐小时活细胞荧光记录。
+3. **CPU 分割权衡：** 内置演示视野为 Cellpose 离线分割结果；用户上传的自定义图像采用 Otsu + 核种子分水岭管线以获得更快的 CPU 响应。分布外放大倍数或密集粘连细胞可能降低分割精度。
+4. **数据脱敏：** 所有随仓库分发的资产、键名与分组标签（M0、M1、M2、BLK）均已完成匿名脱敏，仅用于科研与工程演示。
+
+### 上游训练与消融脚本（experiments/）
 
 上游数据制备、特征提取、基准评估、消融与在线资产导出脚本已整理至 `experiments/`（全部为 `.py`、命令行驱动、无 Colab 依赖、注释英文）。完整数据流为 `segment_2h_6h_patches.py → extract_features_fluonorm.py → benchmark_baselines.py / ablation_cross_time.py → export_live_assets.py → build_demo_fovs.py`；另含 18h 单通道定量、视野质控，以及独立的空间图 + OT 对照分支 `experiments/paracrine_gat_ot/`。训练依赖见 `experiments/requirements_train.txt`，细节、参数说明与关键日志读数见 [`experiments/README.md`](experiments/README.md)。
 
 ### 数据说明与开源协议
 
-本仓库公开完整模块化算法推理源码、脱敏演示视野与轻量化模型权重，供技术评审与复现交流；未发表的全量原始高清显微图像及内部实验材料不随公开仓库分发。本项目采用 [MIT 开源协议](LICENSE)。
+本仓库公开完整模块化算法推理源码、脱敏演示视野与轻量化模型权重，供技术评审与可复现的技术评估；未发表的全量原始高清显微图像及专有实验材料暂不随公开仓库分发。
+
+本项目采用 [MIT 开源协议](LICENSE)。
