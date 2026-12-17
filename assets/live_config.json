@@ -1,0 +1,54 @@
+{
+  "backbone_timm_id": "vit_small_patch14_dinov2.lvd142m",
+  "backbone_img_size": 126,
+  "n_mil_ensemble": 5,
+  "group_labels_desensitized": {
+    "M0": "M0 Unactivated Control",
+    "M1": "M1 Pro-inflammatory Control",
+    "M2": "M2 Anti-inflammatory Polarized",
+    "BLK": "M2 + Virtual Pathway Blockade"
+  },
+  "gt_18h_fov_anchors": {
+    "ARG1": {
+      "M0": {
+        "mean": 1.2,
+        "sd": 1.07
+      },
+      "M1": {
+        "mean": 1.98,
+        "sd": 1.09
+      },
+      "M2": {
+        "mean": 110.53,
+        "sd": 26.8
+      },
+      "BLK": {
+        "mean": 14.64,
+        "sd": 3.51
+      },
+      "blockade_drop_pct": 86.8,
+      "p_blockade_vs_m2": 0.000334
+    },
+    "INOS": {
+      "M0": {
+        "mean": 1.04,
+        "sd": 0.65
+      },
+      "M1": {
+        "mean": 84.56,
+        "sd": 6.13
+      },
+      "M2": {
+        "mean": 23.04,
+        "sd": 7.91
+      },
+      "BLK": {
+        "mean": 45.56,
+        "sd": 13.7
+      },
+      "blockade_increase_pct": 97.8,
+      "z_prime": 0.758,
+      "p_blockade_vs_m2": 0.038
+    }
+  }
+}
