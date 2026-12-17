@@ -34,3 +34,6 @@ Thumbs.db
 
 # Binary model assets are distributed via GitHub Releases, never committed
 *.npz
+
+# Local assistant workspace memory (never commit)
+.workbuddy/
