@@ -17,7 +17,7 @@
 
 ## English
 
-**VirtuMac-Live** is a modular computational bioimaging and virtual-cell simulation toolkit that predicts **18-hour macrophage polarization fates** (anti-inflammatory M2 `ARG-1` vs. pro-inflammatory M1 `iNOS`) directly from **2-hour early F-actin cytoskeletal morphology** using **DINOv2 (FluoNorm) + 5-seed Gated Attention-MIL**, identifies the first-responding **"pioneer cells"**, and lets users explore phenotypic reversal in real time with an *in-silico* Virtual Pathway Blockade slider.
+**VirtuMac-Live** is a modular computational bioimaging and virtual-cell simulation research prototype and interactive demo that predicts **18-hour macrophage polarization fates** (anti-inflammatory M2 `ARG-1` vs. pro-inflammatory M1 `iNOS`) directly from **2-hour early F-actin cytoskeletal morphology** using **DINOv2 (FluoNorm) + 5-seed Gated Attention-MIL**, identifies the first-responding **"pioneer cells"**, and lets users explore phenotypic reversal in real time with an *in-silico* Virtual Pathway Blockade slider.
 
 ### Core Pipeline & Anti-Shortcut Engineering
 
@@ -50,6 +50,27 @@ Fluorescence microscopy datasets frequently suffer from exposure drift and batch
           ├── Real 6h Latent Nearest-Neighbor      (Retrieved from 1,200 real 6h cells, no GAN-generated pixels)
           └── 18h-Anchored Kinetics & UMAP Compass (Anchored to wet-lab 18h IF ground-truth stats)
 ```
+
+### Benchmark Snapshot & Prototype Scope
+
+**2h single-cell benchmark, M1 vs. M2 (2h cohort: 5,553 cells; 5-fold field-grouped OOF; LinearProbe = logistic-regression linear probe; metric = single-cell AUROC):**
+
+| Feature Pipeline | Input | Single-Cell AUROC |
+| :--- | :--- | :---: |
+| Handcrafted morphology | Handcrafted shape features | 0.701 |
+| DINOv2 ViT-S/14 (FluoNorm) | Per-cell FluoNorm patches | 0.996 |
+| DINOv3 ViT-S/16 (FluoNorm) | Per-cell FluoNorm patches | 0.998 |
+
+**Built-in demo FOVs (desensitized 2h fields; P(M2) from the shipped model bundle):**
+
+| Demo FOV | Cells | Linear Probe P(M2) | 5-Seed MIL P(M2) | Split Role |
+| :--- | :---: | :---: | :---: | :--- |
+| M0 | 235 | 0.275 | 0.141 | Unseen control group (excluded from M1-vs-M2 training) |
+| M1 | 266 | 0.016 | 0.011 | In-distribution class; illustrative demo field, not a held-out split |
+| M2 | 87 | 0.963 | 0.989 | In-distribution class; illustrative demo field, not a held-out split |
+| BLK | 286 | 0.374 | 0.304 | Unseen perturbation group (excluded from training) |
+
+> **Scope note:** Values above are historical upstream log readings (5-fold out-of-fold single-cell AUROC; LinearProbe head), and the demo FOVs are illustrative samples from the desensitized 2h cohort rather than a held-out test set. This project is a research prototype and interactive demo, not a clinical or diagnostic tool. See [`experiments/README.md`](experiments/README.md) for the full protocol, logs and the independent shortcut stress test.
 
 ### 18h Wet-Lab Statistical Anchors
 
@@ -153,7 +174,7 @@ Released under the [MIT License](LICENSE).
 
 ## 中文说明
 
-**VirtuMac-Live** 是一个模块化的计算生物成像与虚拟细胞交互仿真工具。系统输入 **2 小时** 早期 F-actin 细胞骨架荧光图像，通过 **DINOv2 (FluoNorm) + 5 种子门控注意力多示例学习（Gated Attention-MIL）** 预测 **18 小时** 巨噬细胞极化终局（抗炎 M2 `ARG-1` vs. 促炎 M1 `iNOS`）、定位率先响应的“先锋细胞”，并支持通过 **虚拟通路阻断（*in-silico* Virtual Pathway Blockade）** 滑块实时观察细胞形态回缩与表型逆转。
+**VirtuMac-Live** 是面向计算生物成像与虚拟细胞交互仿真的研究原型与交互演示。系统输入 **2 小时** 早期 F-actin 细胞骨架荧光图像，通过 **DINOv2 (FluoNorm) + 5 种子门控注意力多示例学习（Gated Attention-MIL）** 预测 **18 小时** 巨噬细胞极化终局（抗炎 M2 `ARG-1` vs. 促炎 M1 `iNOS`）、定位率先响应的“先锋细胞”，并支持通过 **虚拟通路阻断（*in-silico* Virtual Pathway Blockade）** 滑块实时观察细胞形态回缩与表型逆转。
 
 ### 核心流程与防捷径工程
 
@@ -186,6 +207,27 @@ Released under the [MIT License](LICENSE).
           ├── 真实 6h 潜空间最近邻    （从 1,200 颗真实 6h 细胞检索，无 GAN 生成像素）
           └── 18h 锚定动力学与 UMAP 罗盘（锚定湿实验 18h 免疫荧光真值统计）
 ```
+
+### 基准结果速览与原型定位
+
+**2h 单细胞基准，M1 vs. M2（2h 队列共 5,553 颗细胞；按视野分组 5 折 OOF；LinearProbe 为逻辑回归线性探针；指标为单细胞 AUROC）：**
+
+| 特征方案 | 输入 | 单细胞 AUROC |
+| :--- | :--- | :---: |
+| 手工形态 | 手工形态特征 | 0.701 |
+| DINOv2 ViT-S/14 (FluoNorm) | 单细胞 FluoNorm 切片 | 0.996 |
+| DINOv3 ViT-S/16 (FluoNorm) | 单细胞 FluoNorm 切片 | 0.998 |
+
+**内置演示视野（脱敏 2h 视野；P(M2) 由随仓库发布的模型资产计算）：**
+
+| 演示视野 | 细胞数 | Linear Probe P(M2) | 5 种子 MIL P(M2) | 划分角色 |
+| :--- | :---: | :---: | :---: | :--- |
+| M0 | 235 | 0.275 | 0.141 | 未见对照组（未参与 M1 vs. M2 训练） |
+| M1 | 266 | 0.016 | 0.011 | 分布内类别；仅作演示视野，非留出测试集 |
+| M2 | 87 | 0.963 | 0.989 | 分布内类别；仅作演示视野，非留出测试集 |
+| BLK | 286 | 0.374 | 0.304 | 未见扰动组（未参与训练） |
+
+> **定位说明：** 上述数值为上游历史日志读数（按视野分组 5 折 OOF 的单细胞 AUROC；LinearProbe 头），演示视野为脱敏 2h 队列中的示例样本，并非留出测试集。本项目为研究原型与交互演示，不用于临床或诊断。完整流程、日志与独立的捷径压力测试见 [`experiments/README.md`](experiments/README.md)。
 
 ### 18h 湿实验统计锚点
 
