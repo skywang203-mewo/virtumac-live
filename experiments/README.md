@@ -44,7 +44,7 @@ build_demo_fovs.py
 * 输入：`--raw-dir` 下 `<timepoint>/<group>/{DAPI,ACTIN}/` 原始 TIFF/PNG。
 * 处理：自然排序配对 → 自动识别信号通道与位深（8/16-bit 统一到 0-255）→ 下采样滚球去背景 → Cellpose 双通道整细胞分割 → 去边界残缺细胞 → 每细胞 128×128 去背景切片（荧光纹理 + 纯轮廓）→ 9 维手工形态 + M0 锚定 `MPI = 2.3·Z_e + Z_c`。
 * 输出：`VirtuMac_Patches_128x128_{tp}.npz`、`VirtuMac_Metadata_{tp}.csv`、`VirtuMac_Skeleton_2h6h_Morphology_Baseline.xlsx`、`VirtuMac_Skeleton_{tp}_Segmentation_QC.png`。
-* 备注：形态学长短轴已改用 `axis_major_length` / `axis_minor_length`（skimage ≥ 0.26 的新属性名），CSV 列名保持 `major_axis_length` / `minor_axis_length` 以兼容下游表结构。
+* 备注：形态学长短轴已改用 `axis_major_length` / `axis_minor_length`（兼容 scikit-image ≥ 0.26 / 2.0 的推荐属性名，旧名 `major_axis_length` / `minor_axis_length` 在 0.26 触发 `FutureWarning`），CSV 列名保持 `major_axis_length` / `minor_axis_length` 以兼容下游表结构。
 
 ### 2.2 `data_prep/extract_features_fluonorm.py`
 
@@ -69,10 +69,10 @@ build_demo_fovs.py
 
 ### 2.6 `training/export_live_assets.py`
 
-* 输入：`--data-dir`（metadata + `Features_{2h,6h}_dinov2_vits14_FluoNorm.npy`）、`--patches-dir`（`VirtuMac_Patches_128x128_6h.npz`）、`--anchors-json`（**默认读取 `../assets/live_config.json`**，不再硬编码 18h 锚点）。
+* 输入：`--data-dir`（metadata + `Features_{2h,6h}_dinov2_vits14_FluoNorm.npy`）、`--patches-dir`（`VirtuMac_Patches_128x128_6h.npz`）、`--anchors-json`（**默认值为脚本按自身位置解析出的 `<repo>/assets/live_config.json`**：`DEFAULT_ANCHORS = REPO_ROOT / "assets" / "live_config.json"`，其中 `REPO_ROOT = Path(__file__).resolve().parents[2]`，与当前工作目录无关；不再硬编码 18h 锚点）。
 * 处理：M0 锚定白化（2h/6h）→ 2h 线性探针 + 5 种子（42/102/202/302/402，70 epoch）Gated Attention-MIL → PCA-30 与 2,400 点 UMAP 参考底图（每组最多 600）→ 6h 扰动方向向量 → 1,200 颗 6h 真实细胞检索库（每组 300）。
 * 输出（全脱敏）：`model_bundle.npz`（11 个基础数组 + 5 种子 × 12 个 `mil_{i}_*` = 71 个数组，扰动方向键为 `delta_blockade_shift_6h`）、`gallery_6h.npz`（7 个数组）、`live_config.json`（`BLK` 标签 + `blockade_drop_pct` / `blockade_increase_pct` 键）、`VirtuMac_2h_FOV_Candidates.csv`。
-* 与在线端对齐：把生成的三个文件复制到仓库 `assets/`（或设置 `VIRTUMAC_ASSETS_DIR`）即可被 `src/config.py` 读取。
+* 与在线端对齐：把生成的三个文件复制到仓库 `assets/`（或设置 `VIRTUMAC_ASSETS_DIR`）即可被 `src/config.py` 读取。**注意：`v1.0.0` Release 中的预计算资产为历史键名版本**（`delta_a2a_shift_6h`、分组键 `A2A`、`a2a_*` 锚点键），由 `src/config.py` 的向后兼容层在加载时映射为 `delta_blockade_shift_6h` / `BLK` / `blockade_*`；重新运行本脚本导出的则是**脱敏新键名**（`delta_blockade_shift_6h`、`BLK`、`blockade_drop_pct` / `blockade_increase_pct`），两者在线端均可直接读取。
 
 ### 2.7 `demo/build_demo_fovs.py`
 
@@ -92,7 +92,7 @@ build_demo_fovs.py
 ## 3. 分组标签口径 / Group label policy
 
 * 全仓库只使用四个泛化标签：`M0 (Unactivated Control)`、`M1 (Pro-inflammatory Control)`、`M2 (Anti-inflammatory Polarized)`、`BLK (M2 + Virtual Pathway Blockade)`。
-* 所有脚本通过 `--group M0 M1 M2 BLK`（或 `--groups`）显式传组，**不做任何按文件名猜测分组**的逻辑。
+* 所有脚本只使用多组参数 `--groups`（`argparse` 写法为 `nargs="+"`，默认 `list(CANONICAL_GROUPS)` 即全部四组）：完整写法 `--groups M0 M1 M2 BLK`，只跑单组时写 `--groups BLK`（**代码中不存在单数 `--group` 参数**）。带 `--groups` 的脚本为 `common/pairing_qc.py`、`data_prep/segment_2h_6h_patches.py`、`data_prep/quantify_18h_if.py`、`demo/build_demo_fovs.py`；`training/` 与 `paracrine_gat_ot/` 下的脚本直接读取 metadata / 数据表中的 `group` 列（取值须为上述四个规范名）。**不做任何按文件名猜测分组**的逻辑。
 * 外部旧表若仍带历史标签，用 `--group-map-json mapping.json` 传入映射，例如 `{"OLD_LABEL_A": "BLK", "OLD_LABEL_B": "M2"}`；未提供映射且标签不在四个规范名内时脚本会直接报错。
 * 原始实验名、药物名、菌株/样本前缀与旧组键已从代码、字符串、示例注释与默认参数中彻底移除。
 
@@ -105,10 +105,10 @@ build_demo_fovs.py
 * 细胞规模：2h `5,553` 颗、6h `5,916` 颗；特征维度 ViT 骨干 `384`、ConvNeXt 骨干 `768`。
 * 18h 切片导出：ARG1 `37,290` 颗、iNOS `27,994` 颗。
 * 18h 湿实验锚点（与 `assets/live_config.json` 一致）：ARG1 M0 `1.20` / M1 `1.98` / M2 `110.53` / BLK `14.64`，阻断后下降 `86.8%`（`p = 3.34e-4`）；iNOS M0 `1.04` / M1 `84.56` / M2 `23.04` / BLK `45.56`，阻断后上升 `97.8%`（`p = 0.038`），iNOS 检测 `Z' = 0.758`。
-* 2h 基准示例（5 折 OOF）：`DINOv2_ViTS14_FluoNorm` 单细胞 AUC `0.996`，`DINOv3_ViTS16_FluoNorm` 单细胞 AUC `0.998`；手工形态 `0.701`。
+* 2h 基准示例（5 折 OOF，均为 **LinearProbe 线性探针** 单细胞头）：`DINOv2_ViTS14_FluoNorm` 单细胞 AUC `0.996`，`DINOv3_ViTS16_FluoNorm` 单细胞 AUC `0.998`；手工形态（`Handcrafted_Morph`）单细胞 AUC `0.701`。（原始日志中同表另有 `LinearProbe` / `LightGBM` / `AttentionMIL` 三个下游头，此处数值对应 `CellAUC(Lin)` 一列。）
 * 4 个 demo 视野细胞数：M0 `235`、M1 `266`、M2 `87`、BLK `286`；线性/MIL 视野概率分别为 `0.275/0.141`、`0.016/0.011`、`0.963/0.989`、`0.374/0.304`。
 * 资产规模：`model_bundle.npz` 71 个数组；`gallery_6h.npz` 1,200 颗（每组 300）；UMAP 参考底图 2,400 点（每组最多 600）。
-* **旁分泌-GAT 分支**：日志中 Fold 1/5 的单折读数为 `Paracrine_Full Val AUC = 0.8932`、`LR Val AUC = 0.7756`、学得尺度 `Lambda = 45.1 um`。**这是第 1 折的单折日志，不是五折均值**；脚本运行时会打印全部 5 折与汇总表。
+* **旁分泌-GAT 分支**：日志中 Fold 1/5 的单折读数为 `Paracrine_Full Val AUC = 0.8932`、`LR Val AUC = 0.7756`、学得尺度 `λ = 45.1 µm`。**这是第 1 折的单折日志，不是五折均值**；脚本运行时会打印全部 5 折与汇总表。
 * **视野质控**：质控前 `77` 个视野、剔除 `15` 个、保留 `62` 个；细胞数 `15,626 → 11,979`。
 * **捷径压力测试**：`Intensity_Only AUC = 0.7290`（整视野严格分折下的亮度捷径强度）。
 
