@@ -1,0 +1,73 @@
+Minimal CPU ablation log
+generated_utc=2026-12-18T17:45:20Z
+=== Environment ===
+python=3.13.14
+numpy=2.2.6
+pandas=2.3.3
+scikit-learn=1.10.0
+torch=2.10.0+cpu
+seed=42
+device=cpu
+torch_threads=8
+=== Protocol ===
+n_folds=5 | split=StratifiedGroupKFold(n_splits=5,groups=image_id) on M1-vs-M2 subset
+labels=M1(0) vs M2(1); other groups excluded from tensors/evaluation
+preprocessing=fold-internal StandardScaler (fit on training cells only)
+heads=LinearProbe_CellToFOVMean,MeanPool_LR,GatedAttentionMIL | lr_c=0.05 (cell-level N~2,260; upstream benchmark_baselines.py) | meanpool_c=1.0 (FOV-level mean-pooled N~16-20; scikit-learn default) | mil_epochs=60 | mil_subbags_per_fov=6 | mil_bag_size=64
+metrics=FOV AUROC/F1/LogLoss/Brier (OOF, fold mean+/-sd, 1000x stratified FOV bootstrap 95% CI); cell-level AUROC for head 1 only (OOF, fold mean+/-sd, stratified FOV-cluster grouped bootstrap 95% CI)
+=== Inputs (logical ids, bytes, sha256) ===
+features_zip:outer_file | bytes=142183287 | sha256=c8827a700fedc5d50b4888b609c346350c8277b131c6b33eab9614b5a3d7db01
+features_zip:VirtuMac_2h6h_Features_And_Meta/VirtuMac_Metadata_2h.csv | bytes=2952976 | sha256=b2a2d63adcd7bc0eee792f2d84e92664e0ddd62ae2e37fc980420d61ad31754d
+features_zip:VirtuMac_2h6h_Features_And_Meta/Features_2h_dinov2_vits14_Fluo.npy | bytes=8529536 | sha256=dc08a9dbd2aa2ae1c7c68aabda4951e3a6399ff01bb817755ded0533030bcefd
+features_zip:VirtuMac_2h6h_Features_And_Meta/VirtuMac_Metadata_6h.csv | bytes=3138639 | sha256=3909df347df3ced7028b760aa6e7197b3aa1d7ec3a766bb7e77e6d37ffd7a73e
+features_zip:VirtuMac_2h6h_Features_And_Meta/Features_6h_dinov2_vits14_Fluo.npy | bytes=9087104 | sha256=48a6222a5f93b1111d30bc85c0ddeca8b1bf9c57f27e99b0054fd193fbd28a44
+fluonorm_dir:Features_2h_dinov2_vits14_FluoNorm.npy | bytes=8529536 | sha256=14e449ef126ac9df1ce25cfa7f592927b4b60faf42f635298412ed40f836030f
+fluonorm_dir:Features_2h_dinov3_vits16_FluoNorm.npy | bytes=8529536 | sha256=1dd368b55672e8d616018e758fc5606270e5c31b915e7f13b5a0133f22d60ab7
+fluonorm_dir:Features_6h_dinov2_vits14_FluoNorm.npy | bytes=9087104 | sha256=afbdcf0b8f24c70bd081f07a0079b421fd1c9fa2d456541f9bb369fd19bc989e
+fluonorm_dir:Features_6h_dinov3_vits16_FluoNorm.npy | bytes=9087104 | sha256=692270fdf2c5021a3a72abcffd92d95cbcb7303f617cd2d3461ce8933841217d
+=== Dataset summary: 2h ===
+tp=2h | n_cells=2827 | n_fov=25 | M1: cells=1918 fovs=7 | M2: cells=909 fovs=18
+--- 2h | Handcrafted_Morph | n_cells=2827 n_fov=25 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=0.9365 (fold 0.9500±0.1118; CI [0.7857, 1.0000]) | F1=0.9189 (fold 0.9092±0.0888; CI [0.8235, 1.0000]) | LogLoss=0.5728 (fold 0.5697±0.0355; CI [0.5386, 0.6081]) | Brier=0.1907 (fold 0.1892±0.0173; CI [0.1741, 0.2081])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.6990 (fold 0.7122±0.0873; grouped CI [0.6082, 0.7664])
+  MeanPool_LR | FOV AUROC=0.9603 (fold 0.9750±0.0559; CI [0.8728, 1.0000]) | F1=0.9091 (fold 0.9029±0.0917; CI [0.8000, 1.0000]) | LogLoss=0.3279 (fold 0.3240±0.0885; CI [0.2237, 0.4354]) | Brier=0.0985 (fold 0.0976±0.0383; CI [0.0560, 0.1430])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=0.9714 (fold 0.9600±0.0894; CI [0.9091, 1.0000]) | LogLoss=0.1948 (fold 0.1904±0.1164; CI [0.1095, 0.3072]) | Brier=0.0513 (fold 0.0497±0.0456; CI [0.0181, 0.0975])
+--- 2h | DINOv2_ViTS14_Fluo | n_cells=2827 n_fov=25 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0367 (fold 0.0375±0.0225; CI [0.0242, 0.0523]) | Brier=0.0024 (fold 0.0025±0.0028; CI [0.0009, 0.0044])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.9971 (fold 0.9972±0.0033; grouped CI [0.9936, 0.9995])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0052 (fold 0.0054±0.0054; CI [0.0018, 0.0110]) | Brier=0.0002 (fold 0.0002±0.0003; CI [0.0000, 0.0004])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0193 (fold 0.0204±0.0123; CI [0.0126, 0.0301]) | Brier=0.0008 (fold 0.0010±0.0014; CI [0.0002, 0.0020])
+--- 2h | DINOv2_ViTS14_FluoNorm | n_cells=2827 n_fov=25 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0438 (fold 0.0439±0.0255; CI [0.0285, 0.0704]) | Brier=0.0040 (fold 0.0040±0.0058; CI [0.0010, 0.0096])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.9967 (fold 0.9969±0.0032; grouped CI [0.9937, 0.9990])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0051 (fold 0.0053±0.0046; CI [0.0019, 0.0103]) | Brier=0.0001 (fold 0.0001±0.0002; CI [0.0000, 0.0004])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0183 (fold 0.0189±0.0083; CI [0.0126, 0.0270]) | Brier=0.0006 (fold 0.0007±0.0007; CI [0.0002, 0.0014])
+--- 2h | DINOv3_ViTS16_FluoNorm | n_cells=2827 n_fov=25 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0447 (fold 0.0459±0.0242; CI [0.0293, 0.0669]) | Brier=0.0036 (fold 0.0038±0.0041; CI [0.0013, 0.0079])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.9977 (fold 0.9975±0.0031; grouped CI [0.9951, 0.9993])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0054 (fold 0.0055±0.0037; CI [0.0017, 0.0103]) | Brier=0.0001 (fold 0.0001±0.0001; CI [0.0000, 0.0003])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0284 (fold 0.0287±0.0257; CI [0.0138, 0.0544]) | Brier=0.0034 (fold 0.0034±0.0067; CI [0.0002, 0.0095])
+=== Dataset summary: 6h ===
+tp=6h | n_cells=4263 | n_fov=20 | M1: cells=1685 fovs=6 | M2: cells=2578 fovs=14
+--- 6h | Handcrafted_Morph | n_cells=4263 n_fov=20 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.4951 (fold 0.4951±0.0196; CI [0.4643, 0.5269]) | Brier=0.1532 (fold 0.1532±0.0093; CI [0.1388, 0.1682])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.7727 (fold 0.7755±0.0212; grouped CI [0.7457, 0.8063])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0762 (fold 0.0762±0.0685; CI [0.0318, 0.1358]) | Brier=0.0140 (fold 0.0140±0.0194; CI [0.0028, 0.0322])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0988 (fold 0.0988±0.0377; CI [0.0658, 0.1380]) | Brier=0.0134 (fold 0.0134±0.0090; CI [0.0056, 0.0230])
+--- 6h | DINOv2_ViTS14_Fluo | n_cells=4263 n_fov=20 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.1072 (fold 0.1072±0.0315; CI [0.0863, 0.1313]) | Brier=0.0120 (fold 0.0120±0.0068; CI [0.0079, 0.0171])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.9836 (fold 0.9855±0.0062; grouped CI [0.9771, 0.9898])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0206 (fold 0.0206±0.0288; CI [0.0036, 0.0499]) | Brier=0.0032 (fold 0.0032±0.0067; CI [0.0000, 0.0093])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0186 (fold 0.0186±0.0029; CI [0.0164, 0.0210]) | Brier=0.0004 (fold 0.0004±0.0001; CI [0.0003, 0.0005])
+--- 6h | DINOv2_ViTS14_FluoNorm | n_cells=4263 n_fov=20 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.2054 (fold 0.2054±0.0092; CI [0.1785, 0.2339]) | Brier=0.0364 (fold 0.0364±0.0027; CI [0.0283, 0.0453])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.9405 (fold 0.9432±0.0115; grouped CI [0.9254, 0.9549])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=0.9630 (fold 0.9600±0.0894; CI [0.8800, 1.0000]) | LogLoss=0.0496 (fold 0.0496±0.0751; CI [0.0043, 0.1261]) | Brier=0.0143 (fold 0.0143±0.0288; CI [0.0001, 0.0414])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0244 (fold 0.0244±0.0105; CI [0.0178, 0.0331]) | Brier=0.0009 (fold 0.0009±0.0008; CI [0.0003, 0.0017])
+--- 6h | DINOv3_ViTS16_FluoNorm | n_cells=4263 n_fov=20 ---
+  LinearProbe_CellToFOVMean | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.2050 (fold 0.2050±0.0193; CI [0.1818, 0.2280]) | Brier=0.0357 (fold 0.0357±0.0061; CI [0.0287, 0.0430])
+  LinearProbe_CellToFOVMean | CELL AUROC=0.9405 (fold 0.9439±0.0087; grouped CI [0.9269, 0.9541])
+  MeanPool_LR | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0268 (fold 0.0268±0.0322; CI [0.0037, 0.0620]) | Brier=0.0044 (fold 0.0044±0.0080; CI [0.0000, 0.0123])
+  GatedAttentionMIL | FOV AUROC=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | F1=1.0000 (fold 1.0000±0.0000; CI [1.0000, 1.0000]) | LogLoss=0.0247 (fold 0.0247±0.0104; CI [0.0174, 0.0342]) | Brier=0.0010 (fold 0.0010±0.0010; CI [0.0003, 0.0020])
+=== Prior CSV reference (sanitized) ===
+ablation_cv_metrics rows=60 | cross_time_transfer rows=20

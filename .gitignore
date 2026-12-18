@@ -24,6 +24,7 @@ env/
 outputs/
 runs/
 *.log
+!experiments/repro/minimal_ablation.log
 
 # OS / editor / preview sidecar files
 *.miora

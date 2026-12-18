@@ -9,9 +9,13 @@ evaluation tensors and are never printed.
 
 Heads compared per (timepoint, feature):
   1. LinearProbe_CellToFOVMean : in-fold scaling -> cell logistic regression
-     -> FOV probabilities by averaging cell probabilities.
+     (C=0.05, matching upstream training/benchmark_baselines.py; cell-level
+     training fold N ~ 2,260) -> FOV probabilities by averaging cell
+     probabilities.
   2. MeanPool_LR               : in-fold cell scaling -> mean-pooled FOV
-     embedding -> in-fold FOV scaling -> logistic regression.
+     embedding -> in-fold FOV scaling -> logistic regression (C=1.0, the
+     scikit-learn default; FOV-level training fold N ~ 16-20, where C=0.05
+     would over-regularize).
   3. GatedAttentionMIL         : in-fold cell scaling -> repository
      ``training/mil.py`` Gated Attention-MIL (one fixed seed per fold).
 
@@ -375,6 +379,7 @@ def _run_eval_for_feature(
         val_fov_y = fov_y[val_fov_idx]
 
         # ---------------- Head 1: LinearProbe_CellToFOVMean ---------------- #
+        # C=0.05 mirrors upstream benchmark_baselines.py (cell-level N ~ 2,260 per fold).
         clf_lp = LogisticRegression(
             C=float(args.lr_c),
             max_iter=1000,
@@ -394,6 +399,8 @@ def _run_eval_for_feature(
         fold_cell_auc_lp.append(_safe_auc(yva, p_cell_va))
 
         # ---------------- Head 2: MeanPool_LR (embedding mean) ------------- #
+        # FOV-level training fold N is only ~16-20 mean-pooled embeddings, so use
+        # the scikit-learn default C=1.0 (C=0.05 would over-regularize this head).
         tr_fovs = _fold_fov_order(ftr)
         Xtr_pool = _pool_by_fov(Xtr, ftr, tr_fovs)
         Xva_pool = _pool_by_fov(Xva, fva, val_fovs)
@@ -566,8 +573,13 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--epochs", type=int, default=60)
     p.add_argument("--subbags-per-fov", type=int, default=6)
     p.add_argument("--bag-size", type=int, default=64)
-    p.add_argument("--lr-c", type=float, default=0.05, help="LogisticRegression C for cell head.")
-    p.add_argument("--meanpool-c", type=float, default=0.05, help="LogisticRegression C for mean-pooled FOV head.")
+    p.add_argument("--lr-c", type=float, default=0.05, help="LogisticRegression C for cell head (matches upstream benchmark_baselines.py).")
+    p.add_argument(
+        "--meanpool-c",
+        type=float,
+        default=1.0,
+        help="LogisticRegression C for mean-pooled FOV head (scikit-learn default; FOV-level N~16-20).",
+    )
     p.add_argument("--include-dinov3-reference", action="store_true", default=True, help="Include DINOv3_ViTS16_FluoNorm reference rows.")
     return p.parse_args()
 
@@ -659,7 +671,9 @@ def main() -> int:
     log_lines.append("preprocessing=fold-internal StandardScaler (fit on training cells only)")
     log_lines.append(
         f"heads=LinearProbe_CellToFOVMean,MeanPool_LR,GatedAttentionMIL | "
-        f"lr_c={args.lr_c} | meanpool_c={args.meanpool_c} | mil_epochs={args.epochs} | "
+        f"lr_c={args.lr_c} (cell-level N~2,260; upstream benchmark_baselines.py) | "
+        f"meanpool_c={args.meanpool_c} (FOV-level mean-pooled N~16-20; scikit-learn default) | "
+        f"mil_epochs={args.epochs} | "
         f"mil_subbags_per_fov={args.subbags_per_fov} | mil_bag_size={args.bag_size}"
     )
     log_lines.append(
@@ -753,7 +767,9 @@ def main() -> int:
             "preprocessing": "fold-internal StandardScaler fitted on training cells only",
             "heads": list(HEADS),
             "lr_c": float(args.lr_c),
+            "lr_c_note": "LinearProbe_CellToFOVMean: C=0.05 matches upstream benchmark_baselines.py (cell-level N~2,260)",
             "meanpool_c": float(args.meanpool_c),
+            "meanpool_c_note": "MeanPool_LR: FOV-level training N~16-20 mean-pooled embeddings; C=1.0 scikit-learn default avoids over-regularization",
             "mil_epochs": int(args.epochs),
             "mil_subbags_per_fov": int(args.subbags_per_fov),
             "mil_bag_size": int(args.bag_size),
