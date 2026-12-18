@@ -1,0 +1,1844 @@
+{
+  "schema_version": 1,
+  "generated_utc": "2026-12-18T17:25:52Z",
+  "script": "run_minimal_ablation.py",
+  "seed": 42,
+  "environment": {
+    "python": "3.13.14",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "scikit_learn": "1.10.0",
+    "torch": "2.10.0+cpu",
+    "device": "cpu"
+  },
+  "protocol": {
+    "labels": "M1(0) vs M2(1) only; other groups excluded from evaluation tensors",
+    "split": "StratifiedGroupKFold(n_splits=5, groups=image_id)",
+    "preprocessing": "fold-internal StandardScaler fitted on training cells only",
+    "heads": [
+      "LinearProbe_CellToFOVMean",
+      "MeanPool_LR",
+      "GatedAttentionMIL"
+    ],
+    "lr_c": 0.05,
+    "meanpool_c": 0.05,
+    "mil_epochs": 60,
+    "mil_subbags_per_fov": 6,
+    "mil_bag_size": 64,
+    "n_bootstrap": 1000,
+    "bootstrap_scheme_fov": "stratified by label, resample FOVs with replacement (1000x), percentile 95% CI",
+    "bootstrap_scheme_cell": "stratified grouped (FOV-cluster) bootstrap, 1000x, percentile 95% CI"
+  },
+  "inputs": [
+    {
+      "id": "features_zip:outer_file",
+      "bytes": 142183287,
+      "sha256": "c8827a700fedc5d50b4888b609c346350c8277b131c6b33eab9614b5a3d7db01"
+    },
+    {
+      "id": "features_zip:VirtuMac_2h6h_Features_And_Meta/VirtuMac_Metadata_2h.csv",
+      "bytes": 2952976,
+      "sha256": "b2a2d63adcd7bc0eee792f2d84e92664e0ddd62ae2e37fc980420d61ad31754d"
+    },
+    {
+      "id": "features_zip:VirtuMac_2h6h_Features_And_Meta/Features_2h_dinov2_vits14_Fluo.npy",
+      "bytes": 8529536,
+      "sha256": "dc08a9dbd2aa2ae1c7c68aabda4951e3a6399ff01bb817755ded0533030bcefd"
+    },
+    {
+      "id": "features_zip:VirtuMac_2h6h_Features_And_Meta/VirtuMac_Metadata_6h.csv",
+      "bytes": 3138639,
+      "sha256": "3909df347df3ced7028b760aa6e7197b3aa1d7ec3a766bb7e77e6d37ffd7a73e"
+    },
+    {
+      "id": "features_zip:VirtuMac_2h6h_Features_And_Meta/Features_6h_dinov2_vits14_Fluo.npy",
+      "bytes": 9087104,
+      "sha256": "48a6222a5f93b1111d30bc85c0ddeca8b1bf9c57f27e99b0054fd193fbd28a44"
+    },
+    {
+      "id": "fluonorm_dir:Features_2h_dinov2_vits14_FluoNorm.npy",
+      "bytes": 8529536,
+      "sha256": "14e449ef126ac9df1ce25cfa7f592927b4b60faf42f635298412ed40f836030f"
+    },
+    {
+      "id": "fluonorm_dir:Features_2h_dinov3_vits16_FluoNorm.npy",
+      "bytes": 8529536,
+      "sha256": "1dd368b55672e8d616018e758fc5606270e5c31b915e7f13b5a0133f22d60ab7"
+    },
+    {
+      "id": "fluonorm_dir:Features_6h_dinov2_vits14_FluoNorm.npy",
+      "bytes": 9087104,
+      "sha256": "afbdcf0b8f24c70bd081f07a0079b421fd1c9fa2d456541f9bb369fd19bc989e"
+    },
+    {
+      "id": "fluonorm_dir:Features_6h_dinov3_vits16_FluoNorm.npy",
+      "bytes": 9087104,
+      "sha256": "692270fdf2c5021a3a72abcffd92d95cbcb7303f617cd2d3461ce8933841217d"
+    }
+  ],
+  "results": [
+    {
+      "timepoint": "2h",
+      "feature": "Handcrafted_Morph",
+      "n_cells": 2827,
+      "n_fov": 25,
+      "n_fov_m1": 7,
+      "n_fov_m2": 18,
+      "n_cells_m1": 1918,
+      "n_cells_m2": 909,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 0.9365079365079365,
+            "auroc_fold_mean": 0.95,
+            "auroc_fold_sd": 0.11180339887498947,
+            "auroc_bootstrap_95ci": [
+              0.7857142857142857,
+              1.0
+            ],
+            "f1_oof": 0.918918918918919,
+            "f1_fold_mean": 0.9092063492063491,
+            "f1_fold_sd": 0.0887924647076749,
+            "f1_bootstrap_95ci": [
+              0.8235294117647058,
+              1.0
+            ],
+            "logloss_oof": 0.572823791430762,
+            "logloss_fold_mean": 0.5697107750264732,
+            "logloss_fold_sd": 0.03547185182415526,
+            "logloss_bootstrap_95ci": [
+              0.5386413694512409,
+              0.6080618677060338
+            ],
+            "brier_oof": 0.19069546621667868,
+            "brier_fold_mean": 0.18919672618599312,
+            "brier_fold_sd": 0.017286354543658993,
+            "brier_bootstrap_95ci": [
+              0.1740978886083393,
+              0.20808773579675935
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.6989616062753304,
+            "auroc_fold_mean": 0.7122274696502094,
+            "auroc_fold_sd": 0.08732083186475559,
+            "auroc_bootstrap_95ci": [
+              0.6082444144308816,
+              0.7663516230828732
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 0.7936507936507938,
+            "auroc_fold_mean": 0.7583333333333333,
+            "auroc_fold_sd": 0.2289771944005681,
+            "auroc_bootstrap_95ci": [
+              0.5793650793650794,
+              0.9603174603174602
+            ],
+            "f1_oof": 0.7333333333333333,
+            "f1_fold_mean": 0.7076190476190476,
+            "f1_fold_sd": 0.19833776362741826,
+            "f1_bootstrap_95ci": [
+              0.5185185185185185,
+              0.8823529411764706
+            ],
+            "logloss_oof": 0.5884458242225294,
+            "logloss_fold_mean": 0.581515667419016,
+            "logloss_fold_sd": 0.10323302134238924,
+            "logloss_bootstrap_95ci": [
+              0.5170787877210833,
+              0.6656080216682698
+            ],
+            "brier_oof": 0.20056754488668405,
+            "brier_fold_mean": 0.19760708062870716,
+            "brier_fold_sd": 0.04756777387991246,
+            "brier_bootstrap_95ci": [
+              0.16615790889937992,
+              0.23760852476020222
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 0.9714285714285714,
+            "f1_fold_mean": 0.96,
+            "f1_fold_sd": 0.08944271909999157,
+            "f1_bootstrap_95ci": [
+              0.9090909090909091,
+              1.0
+            ],
+            "logloss_oof": 0.19481241583221479,
+            "logloss_fold_mean": 0.19036718195528296,
+            "logloss_fold_sd": 0.11635415992673799,
+            "logloss_bootstrap_95ci": [
+              0.10945431598603265,
+              0.30720604532960866
+            ],
+            "brier_oof": 0.051337925955009925,
+            "brier_fold_mean": 0.04965817982603823,
+            "brier_fold_sd": 0.045613201798148505,
+            "brier_bootstrap_95ci": [
+              0.018072088816497783,
+              0.09752986333653928
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "2h",
+      "feature": "DINOv2_ViTS14_Fluo",
+      "n_cells": 2827,
+      "n_fov": 25,
+      "n_fov_m1": 7,
+      "n_fov_m2": 18,
+      "n_cells_m1": 1918,
+      "n_cells_m2": 909,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.036682603386224893,
+            "logloss_fold_mean": 0.037450546252370834,
+            "logloss_fold_sd": 0.022522727819460808,
+            "logloss_bootstrap_95ci": [
+              0.0242291789146715,
+              0.052338467243617154
+            ],
+            "brier_oof": 0.0023752433183477717,
+            "brier_fold_mean": 0.0024564905767885835,
+            "brier_fold_sd": 0.0027543125209667186,
+            "brier_bootstrap_95ci": [
+              0.0008708201886572197,
+              0.00438256973803997
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.9970747856850336,
+            "auroc_fold_mean": 0.9971713922476315,
+            "auroc_fold_sd": 0.003294621789307948,
+            "auroc_bootstrap_95ci": [
+              0.9935758230276357,
+              0.9995320501306901
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.03209056133757009,
+            "logloss_fold_mean": 0.032761341273245106,
+            "logloss_fold_sd": 0.01792268226448654,
+            "logloss_bootstrap_95ci": [
+              0.020054855956380284,
+              0.04833394044855851
+            ],
+            "brier_oof": 0.002056471572571344,
+            "brier_fold_mean": 0.0021260821308915143,
+            "brier_fold_sd": 0.0022002960765078925,
+            "brier_bootstrap_95ci": [
+              0.0006352927363766372,
+              0.00435272309951182
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.01931251958372622,
+            "logloss_fold_mean": 0.020421454326873433,
+            "logloss_fold_sd": 0.012312087944008001,
+            "logloss_bootstrap_95ci": [
+              0.012631631593913895,
+              0.030069005177995888
+            ],
+            "brier_oof": 0.0008290093615261554,
+            "brier_fold_mean": 0.0009600986502694827,
+            "brier_fold_sd": 0.0014264553484068597,
+            "brier_bootstrap_95ci": [
+              0.00016239611685993713,
+              0.0020098238311723133
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "2h",
+      "feature": "DINOv2_ViTS14_FluoNorm",
+      "n_cells": 2827,
+      "n_fov": 25,
+      "n_fov_m1": 7,
+      "n_fov_m2": 18,
+      "n_cells_m1": 1918,
+      "n_cells_m2": 909,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.04382341451120788,
+            "logloss_fold_mean": 0.043949557106045076,
+            "logloss_fold_sd": 0.02545917538044959,
+            "logloss_bootstrap_95ci": [
+              0.02847682474298432,
+              0.07043486618812261
+            ],
+            "brier_oof": 0.003984636822733989,
+            "brier_fold_mean": 0.004001892469645279,
+            "brier_fold_sd": 0.005827568159619362,
+            "brier_bootstrap_95ci": [
+              0.0010351689918990659,
+              0.009618348248596743
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.9966841835382704,
+            "auroc_fold_mean": 0.9968718286255014,
+            "auroc_fold_sd": 0.0032312929793560197,
+            "auroc_bootstrap_95ci": [
+              0.9937407902823899,
+              0.9989872577538103
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.03207942961538694,
+            "logloss_fold_mean": 0.032762865600930766,
+            "logloss_fold_sd": 0.016711975688534875,
+            "logloss_bootstrap_95ci": [
+              0.02108788495576855,
+              0.047112953953124016
+            ],
+            "brier_oof": 0.0019193763033773905,
+            "brier_fold_mean": 0.002005705368404512,
+            "brier_fold_sd": 0.0018150320378395907,
+            "brier_bootstrap_95ci": [
+              0.000637122982838098,
+              0.003974323143684415
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.018301240950735594,
+            "logloss_fold_mean": 0.018921780475103737,
+            "logloss_fold_sd": 0.008331798305394484,
+            "logloss_bootstrap_95ci": [
+              0.012608688289938975,
+              0.02700712945118531
+            ],
+            "brier_oof": 0.0006280288991553317,
+            "brier_fold_mean": 0.0006774213294219012,
+            "brier_fold_sd": 0.0006914820564556022,
+            "brier_bootstrap_95ci": [
+              0.00016298915420073556,
+              0.0014003326856671548
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "2h",
+      "feature": "DINOv3_ViTS16_FluoNorm",
+      "n_cells": 2827,
+      "n_fov": 25,
+      "n_fov_m1": 7,
+      "n_fov_m2": 18,
+      "n_cells_m1": 1918,
+      "n_cells_m2": 909,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.0446980932121724,
+            "logloss_fold_mean": 0.04593509039443542,
+            "logloss_fold_sd": 0.024152209319971262,
+            "logloss_bootstrap_95ci": [
+              0.02934997145990369,
+              0.06693528613782802
+            ],
+            "brier_oof": 0.0036283355412921312,
+            "brier_fold_mean": 0.00376558829824762,
+            "brier_fold_sd": 0.004120482328985925,
+            "brier_bootstrap_95ci": [
+              0.001270231234143035,
+              0.007864614146258152
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.9976982578341256,
+            "auroc_fold_mean": 0.9974683265800138,
+            "auroc_fold_sd": 0.003073414391756074,
+            "auroc_bootstrap_95ci": [
+              0.9950661914216368,
+              0.9992576185687523
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.03389858231941726,
+            "logloss_fold_mean": 0.03447519782319493,
+            "logloss_fold_sd": 0.014501839818593659,
+            "logloss_bootstrap_95ci": [
+              0.02123840862571023,
+              0.05128572298592932
+            ],
+            "brier_oof": 0.0023059090627986535,
+            "brier_fold_mean": 0.002363911406065801,
+            "brier_fold_sd": 0.0015980885155003806,
+            "brier_bootstrap_95ci": [
+              0.0007829752443094522,
+              0.004457657192142002
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.028352413744373087,
+            "logloss_fold_mean": 0.028729032916333542,
+            "logloss_fold_sd": 0.0257465855645466,
+            "logloss_bootstrap_95ci": [
+              0.013844485141770654,
+              0.054412606870533724
+            ],
+            "brier_oof": 0.0033567626385972616,
+            "brier_fold_mean": 0.0033787547716924737,
+            "brier_fold_sd": 0.006686895832670238,
+            "brier_bootstrap_95ci": [
+              0.00019628257312315586,
+              0.00949808910789303
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "6h",
+      "feature": "Handcrafted_Morph",
+      "n_cells": 4263,
+      "n_fov": 20,
+      "n_fov_m1": 6,
+      "n_fov_m2": 14,
+      "n_cells_m1": 1685,
+      "n_cells_m2": 2578,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.495136629133442,
+            "logloss_fold_mean": 0.495136629133442,
+            "logloss_fold_sd": 0.019616915912947345,
+            "logloss_bootstrap_95ci": [
+              0.46427117760013165,
+              0.5269149859793675
+            ],
+            "brier_oof": 0.1532232593799804,
+            "brier_fold_mean": 0.1532232593799804,
+            "brier_fold_sd": 0.009250110131402223,
+            "brier_bootstrap_95ci": [
+              0.13881802669462895,
+              0.1681989907033233
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.7726778516228392,
+            "auroc_fold_mean": 0.7755428470650978,
+            "auroc_fold_sd": 0.021211892396135107,
+            "auroc_bootstrap_95ci": [
+              0.7456771431511873,
+              0.8062506429448659
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 0.9629629629629629,
+            "f1_fold_mean": 0.9333333333333332,
+            "f1_fold_sd": 0.149071198499986,
+            "f1_bootstrap_95ci": [
+              0.88,
+              1.0
+            ],
+            "logloss_oof": 0.29709876908811916,
+            "logloss_fold_mean": 0.2970987690881192,
+            "logloss_fold_sd": 0.05446269389195965,
+            "logloss_bootstrap_95ci": [
+              0.22760815731165188,
+              0.3751813877596893
+            ],
+            "brier_oof": 0.07426107762853348,
+            "brier_fold_mean": 0.07426107762853348,
+            "brier_fold_sd": 0.02296912113360353,
+            "brier_bootstrap_95ci": [
+              0.047397504753987525,
+              0.1053663663668291
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.09878425795779808,
+            "logloss_fold_mean": 0.09878425795779808,
+            "logloss_fold_sd": 0.037746228449741,
+            "logloss_bootstrap_95ci": [
+              0.065816903294383,
+              0.13804693300716148
+            ],
+            "brier_oof": 0.013448320638478627,
+            "brier_fold_mean": 0.013448320638478627,
+            "brier_fold_sd": 0.009006669903180668,
+            "brier_bootstrap_95ci": [
+              0.00556854611449346,
+              0.02298541039716718
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "6h",
+      "feature": "DINOv2_ViTS14_Fluo",
+      "n_cells": 4263,
+      "n_fov": 20,
+      "n_fov_m1": 6,
+      "n_fov_m2": 14,
+      "n_cells_m1": 1685,
+      "n_cells_m2": 2578,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.10716967456018889,
+            "logloss_fold_mean": 0.10716967456018892,
+            "logloss_fold_sd": 0.03152293166033764,
+            "logloss_bootstrap_95ci": [
+              0.08632376299848718,
+              0.13126256974653583
+            ],
+            "brier_oof": 0.012009688071179437,
+            "brier_fold_mean": 0.012009688071179437,
+            "brier_fold_sd": 0.006769762960239508,
+            "brier_bootstrap_95ci": [
+              0.007917970300502097,
+              0.017061337227252504
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.9835844500256681,
+            "auroc_fold_mean": 0.9854941551679136,
+            "auroc_fold_sd": 0.0061953601220435875,
+            "auroc_bootstrap_95ci": [
+              0.9770897846278422,
+              0.9897609258717038
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.07202909247529372,
+            "logloss_fold_mean": 0.07202909247529371,
+            "logloss_fold_sd": 0.04578565279490393,
+            "logloss_bootstrap_95ci": [
+              0.033306529336130736,
+              0.13003091994961558
+            ],
+            "brier_oof": 0.01217280100620402,
+            "brier_fold_mean": 0.01217280100620402,
+            "brier_fold_sd": 0.01757690713211591,
+            "brier_bootstrap_95ci": [
+              0.0018808468065066775,
+              0.02993118955592976
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.01862317470853083,
+            "logloss_fold_mean": 0.01862317470853083,
+            "logloss_fold_sd": 0.002857759777411581,
+            "logloss_bootstrap_95ci": [
+              0.016390095205124806,
+              0.02103130165926387
+            ],
+            "brier_oof": 0.00036888980159746463,
+            "brier_fold_mean": 0.00036888980159746463,
+            "brier_fold_sd": 0.00010964291738304462,
+            "brier_bootstrap_95ci": [
+              0.0002830134465495423,
+              0.00046414906967940257
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "6h",
+      "feature": "DINOv2_ViTS14_FluoNorm",
+      "n_cells": 4263,
+      "n_fov": 20,
+      "n_fov_m1": 6,
+      "n_fov_m2": 14,
+      "n_cells_m1": 1685,
+      "n_cells_m2": 2578,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.20539318747370144,
+            "logloss_fold_mean": 0.20539318747370147,
+            "logloss_fold_sd": 0.009164373481901158,
+            "logloss_bootstrap_95ci": [
+              0.1784798239536232,
+              0.23387345393902226
+            ],
+            "brier_oof": 0.03637411428296729,
+            "brier_fold_mean": 0.03637411428296729,
+            "brier_fold_sd": 0.002674023999039017,
+            "brier_bootstrap_95ci": [
+              0.02833847179899525,
+              0.04527886809959773
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.9404605967407393,
+            "auroc_fold_mean": 0.9432318292195575,
+            "auroc_fold_sd": 0.011538730836122862,
+            "auroc_bootstrap_95ci": [
+              0.9253804077321353,
+              0.9548895466324644
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 0.9629629629629629,
+            "f1_fold_mean": 0.96,
+            "f1_fold_sd": 0.08944271909999157,
+            "f1_bootstrap_95ci": [
+              0.88,
+              1.0
+            ],
+            "logloss_oof": 0.11006877141410323,
+            "logloss_fold_mean": 0.11006877141410323,
+            "logloss_fold_sd": 0.10061858982260666,
+            "logloss_bootstrap_95ci": [
+              0.03774658818305251,
+              0.2216672070135254
+            ],
+            "brier_oof": 0.028243136257967337,
+            "brier_fold_mean": 0.028243136257967337,
+            "brier_fold_sd": 0.04281166039856603,
+            "brier_bootstrap_95ci": [
+              0.002532337302806143,
+              0.07231708000641636
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.02444298516259141,
+            "logloss_fold_mean": 0.02444298516259141,
+            "logloss_fold_sd": 0.010519793100815631,
+            "logloss_bootstrap_95ci": [
+              0.017768743441433386,
+              0.033137132102099696
+            ],
+            "brier_oof": 0.0009020001834750624,
+            "brier_fold_mean": 0.0009020001834750624,
+            "brier_fold_sd": 0.0008425130652298232,
+            "brier_bootstrap_95ci": [
+              0.0003469741481086566,
+              0.00168489332995325
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timepoint": "6h",
+      "feature": "DINOv3_ViTS16_FluoNorm",
+      "n_cells": 4263,
+      "n_fov": 20,
+      "n_fov_m1": 6,
+      "n_fov_m2": 14,
+      "n_cells_m1": 1685,
+      "n_cells_m2": 2578,
+      "n_folds": 5,
+      "heads": {
+        "LinearProbe_CellToFOVMean": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.20499910840104024,
+            "logloss_fold_mean": 0.20499910840104024,
+            "logloss_fold_sd": 0.01931533127618528,
+            "logloss_bootstrap_95ci": [
+              0.18178998267595564,
+              0.22800157120037828
+            ],
+            "brier_oof": 0.03574883156020303,
+            "brier_fold_mean": 0.03574883156020303,
+            "brier_fold_sd": 0.006087102039013129,
+            "brier_bootstrap_95ci": [
+              0.028662111998036543,
+              0.04300845837987532
+            ]
+          },
+          "cell": {
+            "auroc_oof": 0.9405485355426997,
+            "auroc_fold_mean": 0.943935657521824,
+            "auroc_fold_sd": 0.008712764279248103,
+            "auroc_bootstrap_95ci": [
+              0.9269397404187375,
+              0.9540562984014499
+            ],
+            "bootstrap_scheme": "stratified grouped (FOV-cluster) bootstrap, 1000 resamples"
+          }
+        },
+        "MeanPool_LR": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.0779314995641644,
+            "logloss_fold_mean": 0.0779314995641644,
+            "logloss_fold_sd": 0.0451557213786095,
+            "logloss_bootstrap_95ci": [
+              0.034346572606021745,
+              0.1353383957379283
+            ],
+            "brier_oof": 0.013989581225799413,
+            "brier_fold_mean": 0.013989581225799413,
+            "brier_fold_sd": 0.01627033653509226,
+            "brier_bootstrap_95ci": [
+              0.0018687626987205967,
+              0.032040835563655806
+            ]
+          }
+        },
+        "GatedAttentionMIL": {
+          "fov": {
+            "auroc_oof": 1.0,
+            "auroc_fold_mean": 1.0,
+            "auroc_fold_sd": 0.0,
+            "auroc_bootstrap_95ci": [
+              0.9999999999999999,
+              1.0
+            ],
+            "f1_oof": 1.0,
+            "f1_fold_mean": 1.0,
+            "f1_fold_sd": 0.0,
+            "f1_bootstrap_95ci": [
+              1.0,
+              1.0
+            ],
+            "logloss_oof": 0.024731094941494784,
+            "logloss_fold_mean": 0.024731094941494784,
+            "logloss_fold_sd": 0.010419606090920915,
+            "logloss_bootstrap_95ci": [
+              0.017432149925354915,
+              0.03422172009858836
+            ],
+            "brier_oof": 0.001001457913491327,
+            "brier_fold_mean": 0.001001457913491327,
+            "brier_fold_sd": 0.0010150686822776181,
+            "brier_bootstrap_95ci": [
+              0.0003452568352199684,
+              0.001986173041925452
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "reference_from_prior_csv": {
+    "provenance": "Sanitized numeric rows from prior upstream CSV summaries (group-specific probability columns omitted; values are historical OOF readouts).",
+    "source_files": {
+      "ablation_cv_metrics": "VirtuMac_Final_Ablation_CV_Metrics.csv",
+      "cross_time_transfer": "VirtuMac_CrossTime_Transfer_Results.csv"
+    },
+    "ablation_cv_metrics": [
+      {
+        "timepoint": "2h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.7014606570146066,
+        "cell_auroc_fold_mean": 0.7147307527855743,
+        "cell_auroc_fold_sd": 0.0775264510292042,
+        "fov_auroc_oof": 0.9365079365079364,
+        "fov_f1_oof": 0.918918918918919
+      },
+      {
+        "timepoint": "2h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.7486621446294786,
+        "cell_auroc_fold_mean": 0.7578693601076154,
+        "cell_auroc_fold_sd": 0.054938496313596,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 0.9841269841269842,
+        "fov_f1_oof": 0.9411764705882352
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.997008251398654,
+        "cell_auroc_fold_mean": 0.9970454587763362,
+        "cell_auroc_fold_sd": 0.0036176328472379,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.992369779209412,
+        "cell_auroc_fold_mean": 0.9925567265831994,
+        "cell_auroc_fold_sd": 0.0080881138628995,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9963153771060108,
+        "cell_auroc_fold_mean": 0.9966964868306308,
+        "cell_auroc_fold_sd": 0.0036391471526491,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9937807649378078,
+        "cell_auroc_fold_mean": 0.9941370471925544,
+        "cell_auroc_fold_sd": 0.0029848690651162,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.8268663154115203,
+        "cell_auroc_fold_mean": 0.8335458958223562,
+        "cell_auroc_fold_sd": 0.0353387663854021,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.8186625231866252,
+        "cell_auroc_fold_mean": 0.8276385193000786,
+        "cell_auroc_fold_sd": 0.0439886268993443,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 0.9411764705882352
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9956328270991854,
+        "cell_auroc_fold_mean": 0.9962866740508912,
+        "cell_auroc_fold_sd": 0.0045481991321734,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9903158199031582,
+        "cell_auroc_fold_mean": 0.9901756692963186,
+        "cell_auroc_fold_sd": 0.0098689793675867,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9976535192622497,
+        "cell_auroc_fold_mean": 0.9978870591560344,
+        "cell_auroc_fold_sd": 0.0016941847817565,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9901666913302384,
+        "cell_auroc_fold_mean": 0.9897737142941948,
+        "cell_auroc_fold_sd": 0.0099802151450673,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.8333488197620597,
+        "cell_auroc_fold_mean": 0.8396086391387356,
+        "cell_auroc_fold_sd": 0.031859095748893,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.8165839003086962,
+        "cell_auroc_fold_mean": 0.8240730746990405,
+        "cell_auroc_fold_sd": 0.0351019907493749,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 0.9090909090909092
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 0.9714285714285714
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9926367767120822,
+        "cell_auroc_fold_mean": 0.9927213040827184,
+        "cell_auroc_fold_sd": 0.0063200444535237,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9845061148450612,
+        "cell_auroc_fold_mean": 0.98622075757205,
+        "cell_auroc_fold_sd": 0.0079516221643687,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.995536467098222,
+        "cell_auroc_fold_mean": 0.9951416102785338,
+        "cell_auroc_fold_sd": 0.0038023422106446,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.987133072014188,
+        "cell_auroc_fold_mean": 0.987110585446173,
+        "cell_auroc_fold_sd": 0.0068350822142531,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.8005778158629209,
+        "cell_auroc_fold_mean": 0.8068853323170154,
+        "cell_auroc_fold_sd": 0.033581959902226,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.7937936129379362,
+        "cell_auroc_fold_mean": 0.8003683150101221,
+        "cell_auroc_fold_sd": 0.0269160002379125,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 0.9090909090909092
+      },
+      {
+        "timepoint": "2h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.7731049993899534,
+        "cell_auroc_fold_mean": 0.7759409695102397,
+        "cell_auroc_fold_sd": 0.0178431919360385,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.7842005971551107,
+        "cell_auroc_fold_mean": 0.7891320792625773,
+        "cell_auroc_fold_sd": 0.0240572096434892,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9848123703650842,
+        "cell_auroc_fold_mean": 0.9868123599497934,
+        "cell_auroc_fold_sd": 0.0049353190334496,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9646801398733406,
+        "cell_auroc_fold_mean": 0.9678599080696172,
+        "cell_auroc_fold_sd": 0.0090914086318931,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9378710062086636,
+        "cell_auroc_fold_mean": 0.9409500464676824,
+        "cell_auroc_fold_sd": 0.0118788110266731,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.8971127527377283,
+        "cell_auroc_fold_mean": 0.900799455945132,
+        "cell_auroc_fold_sd": 0.0082558131136257,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.7596226228323201,
+        "cell_auroc_fold_mean": 0.766002352486511,
+        "cell_auroc_fold_sd": 0.0266017412891332,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.7594045023745779,
+        "cell_auroc_fold_mean": 0.7667032963366329,
+        "cell_auroc_fold_sd": 0.0266157689758619,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9792535791322604,
+        "cell_auroc_fold_mean": 0.9813830626044908,
+        "cell_auroc_fold_sd": 0.0047322103593586,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9537806778654352,
+        "cell_auroc_fold_mean": 0.957898034279073,
+        "cell_auroc_fold_sd": 0.0054066841801554,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9386942238940316,
+        "cell_auroc_fold_mean": 0.9425969572069578,
+        "cell_auroc_fold_sd": 0.0097847900875374,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9025813031057128,
+        "cell_auroc_fold_mean": 0.909728993949612,
+        "cell_auroc_fold_sd": 0.0098727466985302,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.7596740739376555,
+        "cell_auroc_fold_mean": 0.7641087496864106,
+        "cell_auroc_fold_sd": 0.0196694371381594,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.7559438112492605,
+        "cell_auroc_fold_mean": 0.7640731402894937,
+        "cell_auroc_fold_sd": 0.0251839244550022,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.9510568770675402,
+        "cell_auroc_fold_mean": 0.9534619814461724,
+        "cell_auroc_fold_sd": 0.0128995521828295,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.9223060684679544,
+        "cell_auroc_fold_mean": 0.9280516373243822,
+        "cell_auroc_fold_sd": 0.0189913128651815,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.8937282598936908,
+        "cell_auroc_fold_mean": 0.8999500400588593,
+        "cell_auroc_fold_sd": 0.0234230318669517,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.8681229900113492,
+        "cell_auroc_fold_mean": 0.8769351152319427,
+        "cell_auroc_fold_sd": 0.0208284705323443,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "model": "LinearProbe",
+        "cell_auroc_oof": 0.7233553487279951,
+        "cell_auroc_fold_mean": 0.7279156485049723,
+        "cell_auroc_fold_sd": 0.0197449552989828,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "model": "LightGBM",
+        "cell_auroc_oof": 0.7473847414668284,
+        "cell_auroc_fold_mean": 0.753093367054069,
+        "cell_auroc_fold_sd": 0.0145442160077279,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      },
+      {
+        "timepoint": "6h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "model": "Attention_MIL",
+        "cell_auroc_oof": null,
+        "cell_auroc_fold_mean": null,
+        "cell_auroc_fold_sd": null,
+        "fov_auroc_oof": 1.0,
+        "fov_f1_oof": 1.0
+      }
+    ],
+    "cross_time_transfer": [
+      {
+        "direction": "6h_to_2h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "tgt_cell_auroc": 0.6418522457042368,
+        "tgt_fov_auroc": 0.8809523809523809
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "tgt_cell_auroc": 0.9643961267868184,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "tgt_cell_auroc": 0.9300954078723828,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "tgt_cell_auroc": 0.6199934383427915,
+        "tgt_fov_auroc": 0.873015873015873
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "tgt_cell_auroc": 0.8117739302605964,
+        "tgt_fov_auroc": 0.992063492063492
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "tgt_cell_auroc": 0.7327145644700028,
+        "tgt_fov_auroc": 0.9523809523809524
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "tgt_cell_auroc": 0.6155683347271119,
+        "tgt_fov_auroc": 0.8412698412698413
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "tgt_cell_auroc": 0.9305817964486752,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "tgt_cell_auroc": 0.8886795353153667,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "6h_to_2h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "tgt_cell_auroc": 0.6238593098100216,
+        "tgt_fov_auroc": 0.8571428571428572
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "Handcrafted_Morph",
+        "modality": "Geometry",
+        "tgt_cell_auroc": 0.6272462954053127,
+        "tgt_fov_auroc": 0.988095238095238
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv2_ViTS14_Fluo",
+        "modality": "Fluo",
+        "tgt_cell_auroc": 0.9022242531532506,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv2_ViTS14_FluoNorm",
+        "modality": "FluoNorm",
+        "tgt_cell_auroc": 0.8149560421093341,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv2_ViTS14_Sil",
+        "modality": "Silhouette",
+        "tgt_cell_auroc": 0.6406438409458716,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv3_ViTS16_Fluo",
+        "modality": "Fluo",
+        "tgt_cell_auroc": 0.8814727677471782,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv3_ViTS16_FluoNorm",
+        "modality": "FluoNorm",
+        "tgt_cell_auroc": 0.7391785779236774,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv3_ViTS16_Sil",
+        "modality": "Silhouette",
+        "tgt_cell_auroc": 0.640252260050231,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv3_ConvNeXtS_Fluo",
+        "modality": "Fluo",
+        "tgt_cell_auroc": 0.8540660185592309,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv3_ConvNeXtS_FluoNorm",
+        "modality": "FluoNorm",
+        "tgt_cell_auroc": 0.7446544948928735,
+        "tgt_fov_auroc": 1.0
+      },
+      {
+        "direction": "2h_to_6h",
+        "feature": "DINOv3_ConvNeXtS_Sil",
+        "modality": "Silhouette",
+        "tgt_cell_auroc": 0.6158623642646175,
+        "tgt_fov_auroc": 1.0
+      }
+    ]
+  }
+}

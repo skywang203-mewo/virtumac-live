@@ -136,3 +136,87 @@ features_and_truth.py → models.py → train_cv_ablation.py
 * `export_live_assets.py` 的 `--anchors-json` 默认读取仓库 `assets/live_config.json`，因此重新导出前请确保该文件已存在且含 `gt_18h_fov_anchors`（`ARG1` / `INOS` × `M0/M1/M2/BLK` + `blockade_drop_pct` / `blockade_increase_pct`）。
 * UMAP 依赖 `umap-learn` 与 `numba`；如安装失败可加 `--skip-umap`（此时 `model_bundle.npz` 不含 `umap_bg_*`，在线端无法投影轨迹）。
 * 旁分泌分支的神经消融训练量较大，CPU 上建议先加 `--skip-neural` 只跑捷径审计。
+
+---
+
+## 7. Minimal Ablation & Verification Artifacts (experiments/repro/)
+
+本轮在纯 CPU 环境复核了最小消融；原始全量特征与元数据**不随仓库分发**，仓库仅公开脱敏运行脚本、脱敏日志与预期指标 JSON。输入通过命令行参数以只读方式接入，日志仅记录逻辑标识、字节数与 SHA-256，不包含本机盘符或解释器路径。
+
+### 复核环境与固定设置
+
+* 已复核环境（读取自 `repro/minimal_ablation.log`）：Python `3.13.14`、numpy `2.2.6`、pandas `2.3.3`、scikit-learn `1.10.0`、torch `2.10.0+cpu`，device=`cpu`；固定 `SEED=42`。
+* 数据子集与划分：仅 M1 vs. M2 二分类，5 折 `StratifiedGroupKFold(n_splits=5, groups=image_id)`；2h 子集 `n=2,827` 颗细胞 / 25 个视野（M1 7 个视野 1,918 颗；M2 18 个视野 909 颗），6h 子集 `n=4,263` 颗细胞 / 20 个视野（M1 6 个视野 1,685 颗；M2 14 个视野 2,578 颗）。所有 StandardScaler 与分类器均只在训练折拟合。
+* 下游头：`LinearProbe_CellToFOVMean`（折内 StandardScaler + 细胞级 LogisticRegression `C=0.05`，视野概率取细胞概率均值）、`MeanPool_LR`（视野内细胞嵌入取均值 → 折内 StandardScaler + LogisticRegression `C=0.05`）、`GatedAttentionMIL`（复用 `training/mil.py`，每折 60 epoch，seed=`42+fold`，subbags/FOV=6，bag size=64）。
+* 指标：FOV 级 AUROC / F1 / LogLoss / Brier 的 OOF、5 折均值±SD 与 1,000 次分层 FOV Bootstrap 95% CI；第 1 个头另给单细胞 AUROC 的 OOF、5 折均值±SD 与 1,000 次分层 FOV 分组 Bootstrap 95% CI。
+
+### Command → Output Artifact → Expected Key Metrics → Notes
+
+| Command | Output Artifact | Expected Key Metrics | Notes |
+| :--- | :--- | :--- | :--- |
+| `python experiments/repro/run_minimal_ablation.py --features-zip <path> --fluonorm-dir <path>` | [`repro/run_minimal_ablation.py`](repro/run_minimal_ablation.py) | CPU 端到端重跑 ~2m47s；2h `2,827` cells/25 FOVs，6h `4,263` cells/20 FOVs；固定 `SEED=42` | CLI 不设任何本机绝对路径默认值；`--features-zip` 指向脱敏特征/元数据 zip，`--fluonorm-dir` 指向已提取的 FluoNorm 目录；可选 `--prior-metrics-dir <path>` 读取既有 CSV 作脱敏对照 |
+| `python experiments/repro/run_minimal_ablation.py --features-zip <path> --fluonorm-dir <path>` | [`repro/minimal_ablation.log`](repro/minimal_ablation.log) | 环境版本、`SEED=42`、输入字节数与 SHA-256、全部逐折/Bootstrap 指标；摘要如 2h Handcrafted 单细胞 AUROC `0.6990`，2h DINOv2 Raw Fluo `0.9971` vs. FluoNorm `0.9967` | 仅写脱敏逻辑标识；不包含原始分组名、原始逐细胞数据或本地路径 |
+| `python experiments/repro/run_minimal_ablation.py --features-zip <path> --fluonorm-dir <path>` | [`repro/expected_metrics.json`](repro/expected_metrics.json) | 机读 `results[]`（8 个时间点×特征块 × 3 个头），以及 `reference_from_prior_csv`（既有消融 60 行 + 跨时间迁移 20 行的去敏核心数值） | 与日志同源生成；表格内所有数字由该 JSON 程序化核对填入 |
+
+说明：命令中的 `<path>` 为通用占位符；运行请在本机自备只读数据路径，仓库不包含原始全量特征与元数据。
+
+### 已有跨时间迁移 CSV 的关键发现
+
+* 现有 `VirtuMac_CrossTime_Transfer_Results.csv`（已脱敏收录于 `repro/expected_metrics.json` 的 `reference_from_prior_csv.cross_time_transfer`）显示：在 2h→6h / 6h→2h 两个方向上，`DINOv2_ViTS14_FluoNorm` 的目标细胞 AUROC 分别为 `0.8150` / `0.9301`，明显高于 `DINOv3_ViTS16_FluoNorm` 的 `0.7392` / `0.7327`。
+
+### 关键对照表（2h / 6h × 4 种特征 × 3 个下游头）
+
+所有数值均从 `repro/expected_metrics.json` 程序化读取；单元格格式为 `OOF [95% bootstrap CI] (5 折 mean±SD)`。
+
+#### 2h 子集（n=2,827 颗细胞 / 25 个视野：M1 7 个、M2 18 个） — FOV 级指标
+
+| Feature | Head | FOV AUROC | FOV LogLoss | FOV Brier | F1 OOF |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| Handcrafted_Morph | LinearProbe_CellToFOVMean | 0.9365 [0.7857, 1.0000] (fold 0.9500±0.1118) | 0.5728 [0.5386, 0.6081] (fold 0.5697±0.0355) | 0.1907 [0.1741, 0.2081] (fold 0.1892±0.0173) | 0.9189 |
+| Handcrafted_Morph | MeanPool_LR | 0.7937 [0.5794, 0.9603] (fold 0.7583±0.2290) | 0.5884 [0.5171, 0.6656] (fold 0.5815±0.1032) | 0.2006 [0.1662, 0.2376] (fold 0.1976±0.0476) | 0.7333 |
+| Handcrafted_Morph | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.1948 [0.1095, 0.3072] (fold 0.1904±0.1164) | 0.0513 [0.0181, 0.0975] (fold 0.0497±0.0456) | 0.9714 |
+| DINOv2_ViTS14_Fluo | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0367 [0.0242, 0.0523] (fold 0.0375±0.0225) | 0.0024 [0.0009, 0.0044] (fold 0.0025±0.0028) | 1.0000 |
+| DINOv2_ViTS14_Fluo | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0321 [0.0201, 0.0483] (fold 0.0328±0.0179) | 0.0021 [0.0006, 0.0044] (fold 0.0021±0.0022) | 1.0000 |
+| DINOv2_ViTS14_Fluo | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0193 [0.0126, 0.0301] (fold 0.0204±0.0123) | 0.0008 [0.0002, 0.0020] (fold 0.0010±0.0014) | 1.0000 |
+| DINOv2_ViTS14_FluoNorm | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0438 [0.0285, 0.0704] (fold 0.0439±0.0255) | 0.0040 [0.0010, 0.0096] (fold 0.0040±0.0058) | 1.0000 |
+| DINOv2_ViTS14_FluoNorm | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0321 [0.0211, 0.0471] (fold 0.0328±0.0167) | 0.0019 [0.0006, 0.0040] (fold 0.0020±0.0018) | 1.0000 |
+| DINOv2_ViTS14_FluoNorm | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0183 [0.0126, 0.0270] (fold 0.0189±0.0083) | 0.0006 [0.0002, 0.0014] (fold 0.0007±0.0007) | 1.0000 |
+| DINOv3_ViTS16_FluoNorm | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0447 [0.0293, 0.0669] (fold 0.0459±0.0242) | 0.0036 [0.0013, 0.0079] (fold 0.0038±0.0041) | 1.0000 |
+| DINOv3_ViTS16_FluoNorm | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0339 [0.0212, 0.0513] (fold 0.0345±0.0145) | 0.0023 [0.0008, 0.0045] (fold 0.0024±0.0016) | 1.0000 |
+| DINOv3_ViTS16_FluoNorm | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0284 [0.0138, 0.0544] (fold 0.0287±0.0257) | 0.0034 [0.0002, 0.0095] (fold 0.0034±0.0067) | 1.0000 |
+
+#### 6h 子集（n=4,263 颗细胞 / 20 个视野：M1 6 个、M2 14 个） — FOV 级指标
+
+| Feature | Head | FOV AUROC | FOV LogLoss | FOV Brier | F1 OOF |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| Handcrafted_Morph | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.4951 [0.4643, 0.5269] (fold 0.4951±0.0196) | 0.1532 [0.1388, 0.1682] (fold 0.1532±0.0093) | 1.0000 |
+| Handcrafted_Morph | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.2971 [0.2276, 0.3752] (fold 0.2971±0.0545) | 0.0743 [0.0474, 0.1054] (fold 0.0743±0.0230) | 0.9630 |
+| Handcrafted_Morph | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0988 [0.0658, 0.1380] (fold 0.0988±0.0377) | 0.0134 [0.0056, 0.0230] (fold 0.0134±0.0090) | 1.0000 |
+| DINOv2_ViTS14_Fluo | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.1072 [0.0863, 0.1313] (fold 0.1072±0.0315) | 0.0120 [0.0079, 0.0171] (fold 0.0120±0.0068) | 1.0000 |
+| DINOv2_ViTS14_Fluo | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0720 [0.0333, 0.1300] (fold 0.0720±0.0458) | 0.0122 [0.0019, 0.0299] (fold 0.0122±0.0176) | 1.0000 |
+| DINOv2_ViTS14_Fluo | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0186 [0.0164, 0.0210] (fold 0.0186±0.0029) | 0.0004 [0.0003, 0.0005] (fold 0.0004±0.0001) | 1.0000 |
+| DINOv2_ViTS14_FluoNorm | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.2054 [0.1785, 0.2339] (fold 0.2054±0.0092) | 0.0364 [0.0283, 0.0453] (fold 0.0364±0.0027) | 1.0000 |
+| DINOv2_ViTS14_FluoNorm | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.1101 [0.0377, 0.2217] (fold 0.1101±0.1006) | 0.0282 [0.0025, 0.0723] (fold 0.0282±0.0428) | 0.9630 |
+| DINOv2_ViTS14_FluoNorm | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0244 [0.0178, 0.0331] (fold 0.0244±0.0105) | 0.0009 [0.0003, 0.0017] (fold 0.0009±0.0008) | 1.0000 |
+| DINOv3_ViTS16_FluoNorm | LinearProbe_CellToFOVMean | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.2050 [0.1818, 0.2280] (fold 0.2050±0.0193) | 0.0357 [0.0287, 0.0430] (fold 0.0357±0.0061) | 1.0000 |
+| DINOv3_ViTS16_FluoNorm | MeanPool_LR | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0779 [0.0343, 0.1353] (fold 0.0779±0.0452) | 0.0140 [0.0019, 0.0320] (fold 0.0140±0.0163) | 1.0000 |
+| DINOv3_ViTS16_FluoNorm | GatedAttentionMIL | 1.0000 [1.0000, 1.0000] (fold 1.0000±0.0000) | 0.0247 [0.0174, 0.0342] (fold 0.0247±0.0104) | 0.0010 [0.0003, 0.0020] (fold 0.0010±0.0010) | 1.0000 |
+
+#### 第 1 个头单细胞 AUROC（LinearProbe_CellToFOVMean）
+
+| Timepoint | Feature | Cell AUROC OOF | Fold Mean±SD | 95% Grouped Bootstrap CI |
+| :--- | :--- | :---: | :---: | :---: |
+| 2h | Handcrafted_Morph | 0.6990 | 0.7122±0.0873 | [0.6082, 0.7664] |
+| 2h | DINOv2_ViTS14_Fluo | 0.9971 | 0.9972±0.0033 | [0.9936, 0.9995] |
+| 2h | DINOv2_ViTS14_FluoNorm | 0.9967 | 0.9969±0.0032 | [0.9937, 0.9990] |
+| 2h | DINOv3_ViTS16_FluoNorm | 0.9977 | 0.9975±0.0031 | [0.9951, 0.9993] |
+| 6h | Handcrafted_Morph | 0.7727 | 0.7755±0.0212 | [0.7457, 0.8063] |
+| 6h | DINOv2_ViTS14_Fluo | 0.9836 | 0.9855±0.0062 | [0.9771, 0.9898] |
+| 6h | DINOv2_ViTS14_FluoNorm | 0.9405 | 0.9432±0.0115 | [0.9254, 0.9549] |
+| 6h | DINOv3_ViTS16_FluoNorm | 0.9405 | 0.9439±0.0087 | [0.9269, 0.9541] |
+
+### 方法学备注
+
+1. 本次统一使用折内 StandardScaler（仅在训练折拟合），因此与历史 CSV 使用的 M0 锚定 robust scaling/ZCA 存在轻微数值差异，例如 2h Handcrafted 单细胞 AUROC 为 `0.6990`（本次）vs. `0.7015`（历史 CSV）；两种口径趋势一致。
+2. 视野总数较少（M1 仅 6–7 个视野），FOV AUROC 易饱和（多数组合达到 `1.0000`）；同时 `C=0.05` 的强正则化与 60-epoch MIL 输出的概率锐度不同，故 LogLoss/Brier 仅作辅助参考，不作模型优劣的单一判据。
+3. NumPy 2.x 下 `experiments/training/mil.py` 的 `build_bags` 中字符串比较返回 Python `bool`、没有 `.astype(...)` 方法；`repro/run_minimal_ablation.py` 通过轻量标签包装层解决了该兼容 quirk，未修改 `mil.py`。

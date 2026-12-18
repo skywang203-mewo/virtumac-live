@@ -53,13 +53,16 @@ Fluorescence microscopy datasets frequently suffer from exposure drift and batch
 
 ### Benchmark Snapshot & Prototype Scope
 
-**2h single-cell benchmark, M1 vs. M2 (2h cohort: 5,553 cells; 5-fold field-grouped OOF; LinearProbe = logistic-regression linear probe; metric = single-cell AUROC):**
+**2h single-cell benchmark, M1 vs. M2 — 2h M1 vs. M2 subset: 2,827 cells / 25 FOVs (of 5,553 total across 4 groups); 5-fold field-grouped OOF; LinearProbe = logistic-regression linear probe; metric = single-cell AUROC:**
 
 | Feature Pipeline | Input | Single-Cell AUROC |
 | :--- | :--- | :---: |
 | Handcrafted morphology | Handcrafted shape features | 0.701 |
+| DINOv2 ViT-S/14 (Raw Fluo) | Per-cell raw Fluo patches (fold-wise StandardScaler rerun) | 0.9971 |
 | DINOv2 ViT-S/14 (FluoNorm) | Per-cell FluoNorm patches | 0.996 |
 | DINOv3 ViT-S/16 (FluoNorm) | Per-cell FluoNorm patches | 0.998 |
+
+*Fold-wise StandardScaler rerun (2h M1 vs. M2 subset: 2,827 cells / 25 FOVs): DINOv2 Raw Fluo 0.9971 vs. FluoNorm 0.9967; at 6h the trade-off reverses (Raw Fluo 0.9836 vs. FluoNorm 0.9405). On cross-time transfer DINOv2 leads DINOv3: 0.8150 / 0.9301 vs. 0.7392 / 0.7327 (2h→6h / 6h→2h).*
 
 **Built-in demo FOVs (desensitized 2h fields; P(M2) from the shipped model bundle):**
 
@@ -70,7 +73,7 @@ Fluorescence microscopy datasets frequently suffer from exposure drift and batch
 | M2 | 87 | 0.963 | 0.989 | In-distribution class; illustrative demo field, not a held-out split |
 | BLK | 286 | 0.374 | 0.304 | Unseen perturbation group (excluded from training) |
 
-> **Scope note:** Values above are historical upstream log readings (5-fold out-of-fold single-cell AUROC; LinearProbe head), and the demo FOVs are illustrative samples from the desensitized 2h cohort rather than a held-out test set. This project is a research prototype and interactive demo, not a clinical or diagnostic tool. See [`experiments/README.md`](experiments/README.md) for the full protocol, logs and the independent shortcut stress test.
+> **Scope note:** Values above are historical upstream log readings (5-fold out-of-fold single-cell AUROC; LinearProbe head), and the demo FOVs are illustrative samples from the desensitized 2h cohort rather than a held-out test set. This project is a research prototype and interactive demo, not a clinical or diagnostic tool. In the fold-wise rerun (2h: 2,827 cells / 25 FOVs — 7 M1, 18 M2; 6h: 4,263 cells / 20 FOVs — 6 M1, 14 M2), MeanPool_LR vs. GatedAttentionMIL FOV highlights: 2h Handcrafted AUROC 0.7937 → 1.0000; 2h DINOv2 FluoNorm LogLoss 0.0321 → 0.0183 and Brier 0.0019 → 0.0006; 6h DINOv2 FluoNorm F1 0.9630 → 1.0000. With only 6–7 M1 fields, FOV AUROC saturates easily, and C=0.05 regularization / 60-epoch MIL probabilities differ in sharpness, so LogLoss/Brier are supporting diagnostics only. See [`experiments/README.md`](experiments/README.md) and the desensitized log and expected metrics under [`experiments/repro/`](experiments/repro/) ([`minimal_ablation.log`](experiments/repro/minimal_ablation.log), [`expected_metrics.json`](experiments/repro/expected_metrics.json)).
 
 ### 18h Wet-Lab Statistical Anchors
 
@@ -210,13 +213,16 @@ Released under the [MIT License](LICENSE).
 
 ### 基准结果速览与原型定位
 
-**2h 单细胞基准，M1 vs. M2（2h 队列共 5,553 颗细胞；按视野分组 5 折 OOF；LinearProbe 为逻辑回归线性探针；指标为单细胞 AUROC）：**
+**2h 单细胞基准，M1 vs. M2 —— 2h M1 vs. M2 子集：2,827 颗细胞 / 25 个视野（全四组共 5,553 颗）；按视野分组 5 折 OOF；LinearProbe 为逻辑回归线性探针；指标为单细胞 AUROC：**
 
 | 特征方案 | 输入 | 单细胞 AUROC |
 | :--- | :--- | :---: |
 | 手工形态 | 手工形态特征 | 0.701 |
+| DINOv2 ViT-S/14 (Raw Fluo) | 单细胞原始 Fluo 切片（折内 StandardScaler 复跑） | 0.9971 |
 | DINOv2 ViT-S/14 (FluoNorm) | 单细胞 FluoNorm 切片 | 0.996 |
 | DINOv3 ViT-S/16 (FluoNorm) | 单细胞 FluoNorm 切片 | 0.998 |
+
+*折内 StandardScaler 复跑（2h M1 vs. M2 子集：2,827 颗细胞 / 25 个视野）：DINOv2 Raw Fluo 0.9971 vs. FluoNorm 0.9967；到 6h 权衡反转（Raw Fluo 0.9836 vs. FluoNorm 0.9405）。跨时间迁移中 DINOv2 领先 DINOv3：0.8150 / 0.9301 vs. 0.7392 / 0.7327（2h→6h / 6h→2h）。*
 
 **内置演示视野（脱敏 2h 视野；P(M2) 由随仓库发布的模型资产计算）：**
 
@@ -227,7 +233,7 @@ Released under the [MIT License](LICENSE).
 | M2 | 87 | 0.963 | 0.989 | 分布内类别；仅作演示视野，非留出测试集 |
 | BLK | 286 | 0.374 | 0.304 | 未见扰动组（未参与训练） |
 
-> **定位说明：** 上述数值为上游历史日志读数（按视野分组 5 折 OOF 的单细胞 AUROC；LinearProbe 头），演示视野为脱敏 2h 队列中的示例样本，并非留出测试集。本项目为研究原型与交互演示，不用于临床或诊断。完整流程、日志与独立的捷径压力测试见 [`experiments/README.md`](experiments/README.md)。
+> **定位说明：** 上述历史数值为上游日志读数（按视野分组 5 折 OOF 的单细胞 AUROC；LinearProbe 头），演示视野为脱敏 2h 队列中的示例样本，并非留出测试集。本项目为研究原型与交互演示，不用于临床或诊断。折内复跑中（2h：2,827 颗细胞 / 25 个视野——M1 7 个、M2 18 个；6h：4,263 颗细胞 / 20 个视野——M1 6 个、M2 14 个），MeanPool_LR 与 GatedAttentionMIL 的 FOV 亮点：2h 手工形态 AUROC 0.7937 → 1.0000；2h DINOv2 FluoNorm LogLoss 0.0321 → 0.0183、Brier 0.0019 → 0.0006；6h DINOv2 FluoNorm F1 0.9630 → 1.0000。由于 M1 视野仅 6–7 个，FOV AUROC 易饱和，且 C=0.05 强正则与 60-epoch MIL 的概率锐度不同，LogLoss/Brier 仅作辅助参考。完整口径见 [`experiments/README.md`](experiments/README.md) 及 [`experiments/repro/`](experiments/repro/) 下的脱敏日志 [`minimal_ablation.log`](experiments/repro/minimal_ablation.log) 与 [`expected_metrics.json`](experiments/repro/expected_metrics.json)。
 
 ### 18h 湿实验统计锚点
 
